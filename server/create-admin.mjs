@@ -1,0 +1,84 @@
+import "dotenv/config";
+import { randomUUID } from "node:crypto";
+import { createInterface } from "node:readline";
+import { stdin, stdout } from "node:process";
+import { db } from "./database.mjs";
+import { hashPassword } from "./security.mjs";
+
+function ask(prompt) {
+  const readline = createInterface({ input: stdin, output: stdout });
+  return new Promise((resolve) => readline.question(prompt, (answer) => {
+    readline.close();
+    resolve(answer.trim());
+  }));
+}
+
+function askSecret(prompt) {
+  if (!stdin.isTTY || typeof stdin.setRawMode !== "function") {
+    throw new Error("Run this command from an interactive terminal to protect password input.");
+  }
+  return new Promise((resolve, reject) => {
+    stdout.write(prompt);
+    let value = "";
+    stdin.setRawMode(true);
+    stdin.resume();
+    const handleData = (chunk) => {
+      const character = chunk.toString();
+      if (character === "\u0003") {
+        stdin.off("data", handleData);
+        stdin.setRawMode(false);
+        reject(new Error("Cancelled."));
+        return;
+      }
+      if (character === "\r" || character === "\n") {
+        stdin.off("data", handleData);
+        stdin.setRawMode(false);
+        stdout.write("\n");
+        resolve(value);
+        return;
+      }
+      if (character === "\u007f" || character === "\b") {
+        value = value.slice(0, -1);
+        return;
+      }
+      if (character >= " ") value += character;
+    };
+    stdin.on("data", handleData);
+  });
+}
+
+try {
+  const ministerCount = db.prepare("SELECT COUNT(*) AS count FROM administrative_users WHERE role = 'ministre' AND status = 'active'").get().count;
+  if (ministerCount > 0) throw new Error("An active minister account already exists. Use the role-management page instead.");
+
+  const nom = await ask("Nom : ");
+  const postnom = await ask("Postnom : ");
+  const prenom = await ask("Prénom : ");
+  const telephone = await ask("Téléphone : ");
+  const email = (await ask("Adresse e-mail : ")).toLowerCase();
+  const password = await askSecret("Mot de passe (12 caractères minimum) : ");
+  const confirmation = await askSecret("Confirmer le mot de passe : ");
+  if (password.length < 12) throw new Error("Password must contain at least 12 characters.");
+  if (password !== confirmation) throw new Error("Passwords do not match.");
+  if (!nom || !postnom || !prenom || !telephone || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error("Provide valid names, a phone number and a valid email address.");
+  }
+
+  const id = randomUUID();
+  const passwordHash = await hashPassword(password);
+  db.prepare(`
+    INSERT INTO administrative_users
+      (id, email, nom, postnom, prenom, telephone, password_hash, role, status, approved_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, 'ministre', 'active', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  `).run(id, email, nom, postnom, prenom, telephone, passwordHash);
+  db.prepare(`
+    INSERT INTO audit_events (id, actor_id, action, entity, entity_id, metadata_json)
+    VALUES (?, ?, 'bootstrap.created', 'administrative_user', ?, '{}')
+  `).run(randomUUID(), id, id);
+  stdout.write(`Created the first active minister account for ${email}.\n`);
+} catch (error) {
+  console.error(error instanceof Error ? error.message : "Administrator creation failed.");
+  process.exitCode = 1;
+} finally {
+  db.close();
+}

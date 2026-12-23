@@ -1,0 +1,88 @@
+export type ApiUser = {
+  id: string;
+  email: string;
+  nom: string;
+  postnom: string;
+  prenom: string;
+  telephone: string;
+  role: string;
+  status: string;
+};
+
+export class ApiError extends Error {
+  status: number;
+  code: string;
+
+  constructor(message: string, status: number, code: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
+let csrfToken: string | null = null;
+let csrfRequest: Promise<string> | null = null;
+
+async function getCsrfToken() {
+  if (csrfToken) return csrfToken;
+  if (!csrfRequest) {
+    csrfRequest = fetch("/api/auth/csrf", { credentials: "same-origin", cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new ApiError("Impossible d’établir une connexion sécurisée au serveur.", response.status, "CSRF_UNAVAILABLE");
+        const result = await response.json() as { csrfToken: string };
+        csrfToken = result.csrfToken;
+        return result.csrfToken;
+      })
+      .finally(() => { csrfRequest = null; });
+  }
+  return csrfRequest;
+}
+
+export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const method = (options.method || "GET").toUpperCase();
+  const headers = new Headers(options.headers);
+  if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+    headers.set("X-CSRF-Token", await getCsrfToken());
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(path, { ...options, method, headers, credentials: "same-origin", cache: "no-store" });
+  } catch {
+    throw new ApiError("Le serveur est momentanément inaccessible. Vérifiez que le service API est démarré.", 0, "API_UNAVAILABLE");
+  }
+
+  if (response.status === 204) return undefined as T;
+  const contentType = response.headers.get("content-type") || "";
+  if (!contentType.includes("application/json")) {
+    if (!response.ok) throw new ApiError("La demande n’a pas pu aboutir.", response.status, "REQUEST_FAILED");
+    return undefined as T;
+  }
+
+  const data = await response.json() as { error?: string; code?: string } & T;
+  if (!response.ok) {
+    if (response.status === 403 && data.code === "CSRF_FAILED") csrfToken = null;
+    throw new ApiError(data.error || "La demande n’a pas pu aboutir.", response.status, data.code || "REQUEST_FAILED");
+  }
+  return data;
+}
+
+export async function downloadReport(report: string) {
+  const response = await fetch(`/api/reports/${encodeURIComponent(report)}.csv`, {
+    credentials: "same-origin",
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => null) as { error?: string } | null;
+    throw new ApiError(data?.error || "Le rapport n’a pas pu être téléchargé.", response.status, "REPORT_FAILED");
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = response.headers.get("content-disposition")?.match(/filename="([^"]+)"/)?.[1] || "rapport.csv";
+  anchor.click();
+  URL.revokeObjectURL(url);
+}

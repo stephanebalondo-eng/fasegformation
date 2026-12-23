@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: faseg-entrepreneuriat
+    runtime: node
+    plan: starter
+    region: frankfurt
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/public/formations
+    disk:
+      name: faseg-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_PATH
+        value: /var/data/faseg.sqlite
+      - key: SESSION_HOURS
+        value: "12"
+      - key: PASSWORD_RESET_MINUTES
+        value: "30"
