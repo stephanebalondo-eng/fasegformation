@@ -14,6 +14,8 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: APP_ORIGIN
+        value: https://faseg-formation-1.vercel.app
       - key: DATABASE_PATH
         value: /var/data/faseg.sqlite
       - key: SESSION_HOURS
