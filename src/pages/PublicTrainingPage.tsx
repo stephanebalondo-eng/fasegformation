@@ -1,5 +1,6 @@
 import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import {
+  AlertCircle,
   ArrowDown,
   ArrowRight,
   BookOpen,
@@ -12,6 +13,7 @@ import {
   Mail,
   MapPin,
   Phone,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   UsersRound,
@@ -47,6 +49,11 @@ type PublicFormation = {
 
 const contactPhone = "0821371765";
 const contactEmail = "akelawastephane7@gmail.com";
+const MotionLink = motion.create(Link);
+const defaultModuleGroups: TrainingModuleGroup[] = [
+  { category: "Bureautique", items: ["Word", "Excel", "PowerPoint"] },
+  { category: "Programmation & données", items: ["Algorithmique", "Programmation web", "VB.Net", "Bases de données"] },
+];
 
 function formatCurrency(cents: number, currency: string) {
   const amount = new Intl.NumberFormat("fr-CD", { maximumFractionDigits: 0 }).format(cents / 100);
@@ -60,13 +67,14 @@ function formatDeliveryMode(mode: PublicFormation["delivery_mode"]) {
 }
 
 export default function PublicTrainingPage() {
-  const { data, error, loading } = useResource<{ formations: PublicFormation[] }>("/api/public/formations");
+  const { data, error, loading, refresh } = useResource<{ formations: PublicFormation[] }>("/api/public/formations");
   const shouldReduceMotion = useReducedMotion();
   const { scrollYProgress } = useScroll();
   const smoothScrollProgress = useSpring(scrollYProgress, { stiffness: 150, damping: 32, restDelta: 0.001 });
   const scrollProgress = shouldReduceMotion ? scrollYProgress : smoothScrollProgress;
   const formation = useMemo(() => data?.formations[0] || null, [data?.formations]);
-  const moduleCount = formation?.modules.reduce((total, group) => total + group.items.length, 0) || 0;
+  const moduleGroups = formation?.modules.length ? formation.modules : defaultModuleGroups;
+  const moduleCount = moduleGroups.reduce((total, group) => total + group.items.length, 0);
 
   return (
     <main className="public-site">
@@ -177,10 +185,8 @@ export default function PublicTrainingPage() {
             </div>
             <h2>{formation?.title || "Série de formations en informatique"}</h2>
             <p>Un parcours cohérent, des fondamentaux à la création numérique.</p>
-            <div className={`public-hero-card__modules${(moduleCount || 7) % 2 === 1 ? " public-hero-card__modules--odd" : ""}`}>
-              {(formation?.modules.flatMap((group) => group.items) || [
-                "Word", "Excel", "PowerPoint", "Algorithmique", "Programmation web", "VB.Net", "Bases de données",
-              ]).map((item, index) => (
+            <div className={`public-hero-card__modules${moduleCount % 2 === 1 ? " public-hero-card__modules--odd" : ""}`}>
+              {moduleGroups.flatMap((group) => group.items).map((item, index) => (
                 <motion.span
                   className="public-module-chip"
                   key={item}
@@ -193,7 +199,7 @@ export default function PublicTrainingPage() {
               ))}
             </div>
             <div className="public-hero-card__foot">
-              <span><BookOpen size={15} /> {moduleCount || 7} modules</span>
+              <span><BookOpen size={15} /> {moduleCount} modules</span>
               <span><MapPin size={15} /> Présentiel · UNIKIN</span>
             </div>
           </motion.div>
@@ -214,9 +220,11 @@ export default function PublicTrainingPage() {
               key={label}
               initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 12 }}
               whileInView={{ opacity: 1, y: 0 }}
+              whileHover={shouldReduceMotion ? undefined : { y: -2, transition: { duration: 0.2 } }}
               viewport={{ once: true, amount: 0.7 }}
               transition={{ duration: shouldReduceMotion ? 0 : 0.38, delay: shouldReduceMotion ? 0 : index * 0.07 }}
             >
+              <span className="public-fact__index">{String(index + 1).padStart(2, "0")}</span>
               <span className="public-fact__icon"><Icon size={17} /></span>
               <span><small>{label}</small><strong>{value}</strong></span>
             </motion.div>
@@ -251,15 +259,17 @@ export default function PublicTrainingPage() {
                 image: "/assets/images/ntuangi-nshisha-grace.jpg",
               },
             ].map((person) => (
-              <Link
+              <MotionLink
                 className="public-team-card"
                 to="/equipe-dirigeante"
                 key={person.name}
+                whileHover={shouldReduceMotion ? undefined : { y: -5, transition: { duration: 0.22 } }}
+                whileTap={shouldReduceMotion ? undefined : { scale: 0.99 }}
               >
                 <span className="public-team-card__portrait"><img src={person.image} alt="" loading="lazy" /></span>
                 <span className="public-team-card__copy"><strong>{person.name}</strong><small>{person.role}</small></span>
                 <ArrowRight className="public-team-card__arrow" size={16} aria-hidden="true" />
-              </Link>
+              </MotionLink>
             ))}
           </div>
         </div>
@@ -281,19 +291,43 @@ export default function PublicTrainingPage() {
             <p>Les sept modules de la série couvrent les outils essentiels de travail, la logique informatique et les bases de la création numérique.</p>
           </motion.div>
 
-          {error && <div className="public-inline-error" role="alert">{error}</div>}
+          {error && (
+            <motion.div
+              className="public-data-notice"
+              role="alert"
+              initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.25 }}
+            >
+              <span className="public-data-notice__icon"><AlertCircle size={18} /></span>
+              <span className="public-data-notice__copy">
+                <strong>Les informations de la session sont momentanément indisponibles.</strong>
+                <small>Le programme reste consultable ; notre équipe confirmera les détails lors de votre préinscription.</small>
+              </span>
+              <button type="button" onClick={refresh} disabled={loading}>
+                <RefreshCw size={14} /> {loading ? "Vérification…" : "Réessayer"}
+              </button>
+            </motion.div>
+          )}
           {loading && !data ? (
             <div className="public-loading" role="status"><span className="public-spinner" /> Chargement du programme…</div>
-          ) : !error && !formation ? (
-            <div className="public-inline-error" role="status">Aucune formation n’est actuellement ouverte. Contactez l’équipe pour connaître les prochaines sessions.</div>
-          ) : (
+          ) : null}
+          {!loading && !error && !formation && (
+            <div className="public-session-note" role="status">
+              <span className="public-session-note__icon"><CalendarDays size={17} /></span>
+              <span><strong>Aucune session n’est actuellement ouverte.</strong><small>Le programme reste disponible ; contactez l’équipe pour connaître les prochaines dates.</small></span>
+              <a href={`tel:${contactPhone}`}>{contactPhone} <ArrowRight size={14} /></a>
+            </div>
+          )}
+          {(!loading || data) && (
             <div className="public-module-groups">
-              {(formation?.modules || []).map((group, groupIndex) => (
+              {moduleGroups.map((group, groupIndex) => (
                 <motion.article
                   className="public-module-group"
                   key={group.category}
                   initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 18 }}
                   whileInView={{ opacity: 1, y: 0 }}
+                  whileHover={shouldReduceMotion ? undefined : { y: -4, transition: { duration: 0.22 } }}
                   viewport={{ once: true, amount: 0.25 }}
                   transition={{ duration: shouldReduceMotion ? 0 : 0.45, delay: shouldReduceMotion ? 0 : groupIndex * 0.08 }}
                 >

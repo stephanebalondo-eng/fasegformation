@@ -2,6 +2,14 @@
 
 Portail de préinscription FASEG et espace administratif en React, TypeScript et Vite, avec une API Express et une base SQLite. Le navigateur communique uniquement avec l’API ; il n’accède jamais au fichier SQLite.
 
+Application en ligne : https://faseg-formation-1.vercel.app/
+
+## Déploiement Vercel et API
+
+Le frontend est hébergé sur Vercel. Le fichier `vercel.json` transmet les requêtes `/api/*` au service Render `faseg-entrepreneuriat`, qui conserve la base SQLite sur son disque persistant, et renvoie les routes React vers `index.html`. Le Blueprint Render configure `APP_ORIGIN` avec le domaine Vercel afin d’autoriser les soumissions provenant du site public.
+
+Déployez d’abord le Blueprint Render depuis ce dépôt, puis redéployez le projet Vercel. Vérifiez ensuite `https://faseg-formation-1.vercel.app/api/public/formations` : l’API doit répondre avec du JSON au lieu d’une page 404.
+
 ## Prérequis
 
 - Node.js 22.12 ou plus récent

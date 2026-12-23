@@ -1,7 +1,8 @@
-node_modules/
-dist/
-data/
-.env
-.env.*
+node_modules
+dist
+.env*
 !.env.example
+data/
+*.sqlite
+*.sqlite-*
 *.tsbuildinfo
