@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
 import { GuestLayout, ProtectedLayout, RequireRole } from "./auth/AuthContext";
 import PortalShell from "./components/PortalShell";
 import PwaInstallPrompt from "./components/PwaInstallPrompt";
@@ -12,6 +12,7 @@ const LeadershipPage = lazy(() => import("./pages/LeadershipPage"));
 const RegisterPage = lazy(() => import("./pages/RegisterPage"));
 const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
 const AccessPage = lazy(() => import("./pages/AccessPage"));
 const FormationsPage = lazy(() => import("./pages/FormationsPage"));
@@ -42,7 +43,7 @@ export default function App() {
               <Route path="/admin/settings" element={<RequireRole roles={[...SETTINGS_ROLES]}><SettingsPage /></RequireRole>} />
             </Route>
           </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
     </>
