@@ -457,7 +457,72 @@ app.get("/api/dashboard/summary", requireAuth, (request, response) => {
     ORDER BY e.created_at DESC
     LIMIT 6
   `).all() : [];
-  response.json({ summary, revenue, recent, canViewFinance: isFinance });
+  const monthlyCounts = db.prepare(`
+    SELECT strftime('%Y-%m', created_at) AS month, COUNT(*) AS count
+    FROM enrollments
+    WHERE created_at >= date('now', 'start of month', '-5 months')
+    GROUP BY month
+    ORDER BY month
+  `).all();
+  const monthlyCountsByMonth = new Map(monthlyCounts.map((row) => [row.month, row.count]));
+  const monthCursor = new Date();
+  monthCursor.setUTCDate(1);
+  monthCursor.setUTCHours(0, 0, 0, 0);
+  monthCursor.setUTCMonth(monthCursor.getUTCMonth() - 5);
+  const enrollmentTrend = Array.from({ length: 6 }, () => {
+    const month = `${monthCursor.getUTCFullYear()}-${String(monthCursor.getUTCMonth() + 1).padStart(2, "0")}`;
+    const count = monthlyCountsByMonth.get(month) || 0;
+    monthCursor.setUTCMonth(monthCursor.getUTCMonth() + 1);
+    return { month, count };
+  });
+  const kinshasaDateParts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Kinshasa",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date()).map(({ type, value }) => [type, value]),
+  );
+  const today = `${kinshasaDateParts.year}-${kinshasaDateParts.month}-${kinshasaDateParts.day}`;
+  const todayStart = new Date(Date.UTC(
+    Number(kinshasaDateParts.year),
+    Number(kinshasaDateParts.month) - 1,
+    Number(kinshasaDateParts.day),
+  ) - 60 * 60 * 1000);
+  const hourlyCounts = db.prepare(`
+    SELECT CAST(strftime('%H', created_at, '+1 hour') AS INTEGER) AS hour, COUNT(*) AS count
+    FROM enrollments
+    WHERE created_at >= ? AND created_at < ?
+    GROUP BY hour
+    ORDER BY hour
+  `).all(todayStart.toISOString(), new Date(todayStart.getTime() + 24 * 60 * 60 * 1000).toISOString());
+  const hourlyCountsByHour = new Map(hourlyCounts.map((row) => [row.hour, row.count]));
+  const enrollmentToday = {
+    date: today,
+    currentHour: Number(new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Africa/Kinshasa",
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).format(new Date())),
+    hours: Array.from({ length: 24 }, (_, hour) => ({
+      hour: String(hour).padStart(2, "0"),
+      count: hourlyCountsByHour.get(hour) || 0,
+    })),
+  };
+  const enrollmentStatuses = db.prepare(`
+    SELECT status, COUNT(*) AS count
+    FROM enrollments
+    GROUP BY status
+  `).all();
+  const popularModules = db.prepare(`
+    SELECT selected_module AS module, COUNT(*) AS count
+    FROM enrollments
+    WHERE trim(selected_module) != ''
+    GROUP BY selected_module
+    ORDER BY count DESC, module COLLATE NOCASE
+    LIMIT 5
+  `).all();
+  response.json({ summary, revenue, recent, enrollmentTrend, enrollmentToday, enrollmentStatuses, popularModules, canViewFinance: isFinance });
 });
 
 const accessReaders = requireRoles("ministre", "dircab", "responsable_technique");

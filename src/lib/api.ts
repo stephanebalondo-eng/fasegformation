@@ -24,13 +24,32 @@ export class ApiError extends Error {
 let csrfToken: string | null = null;
 let csrfRequest: Promise<string> | null = null;
 
+function nonJsonApiError(response: Response, fallback: string) {
+  if (response.headers.get("x-vercel-error") === "DEPLOYMENT_NOT_FOUND") {
+    return new ApiError("Le site FASEG n’est pas relié à un déploiement actif. Contactez l’équipe pour obtenir le lien d’inscription à jour.", response.status, "DEPLOYMENT_NOT_FOUND");
+  }
+  if (response.status === 404) {
+    return new ApiError("Le service d’inscription est introuvable. Contactez l’équipe FASEG pour signaler le problème.", response.status, "API_NOT_FOUND");
+  }
+  if (response.status >= 500) {
+    return new ApiError("Le service d’inscription est temporairement indisponible. Veuillez réessayer plus tard.", response.status, "API_UNAVAILABLE");
+  }
+  return new ApiError(fallback, response.status, "REQUEST_FAILED");
+}
+
 async function getCsrfToken() {
   if (csrfToken) return csrfToken;
   if (!csrfRequest) {
     csrfRequest = fetch("/api/auth/csrf", { credentials: "same-origin", cache: "no-store" })
       .then(async (response) => {
-        if (!response.ok) throw new ApiError("Impossible d’établir une connexion sécurisée au serveur.", response.status, "CSRF_UNAVAILABLE");
-        const result = await response.json() as { csrfToken: string };
+        if (!response.ok) throw nonJsonApiError(response, "Impossible d’établir une connexion sécurisée au serveur.");
+        if (!(response.headers.get("content-type") || "").includes("application/json")) {
+          throw new ApiError("Le serveur n’a pas fourni les informations de sécurité requises. Veuillez réessayer.", response.status, "CSRF_UNAVAILABLE");
+        }
+        const result = await response.json() as { csrfToken?: unknown };
+        if (typeof result.csrfToken !== "string" || !result.csrfToken) {
+          throw new ApiError("Le serveur n’a pas fourni les informations de sécurité requises. Veuillez réessayer.", response.status, "CSRF_UNAVAILABLE");
+        }
         csrfToken = result.csrfToken;
         return result.csrfToken;
       })
@@ -57,8 +76,10 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   if (response.status === 204) return undefined as T;
   const contentType = response.headers.get("content-type") || "";
   if (!contentType.includes("application/json")) {
-    if (!response.ok) throw new ApiError("La demande n’a pas pu aboutir.", response.status, "REQUEST_FAILED");
-    return undefined as T;
+    if (response.ok) {
+      throw new ApiError("Le serveur a renvoyé une réponse invalide. Veuillez réessayer.", response.status, "INVALID_RESPONSE");
+    }
+    throw nonJsonApiError(response, "La demande n’a pas pu aboutir. Veuillez vérifier vos informations et réessayer.");
   }
 
   const data = await response.json() as { error?: string; code?: string } & T;
