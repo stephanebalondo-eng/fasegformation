@@ -6,8 +6,10 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  FileDown,
   GraduationCap,
   Mail,
+  MessageCircle,
   MapPin,
   Phone,
   ShieldCheck,
@@ -17,7 +19,7 @@ import {
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { getApiErrorMessage, useResource } from "../hooks/useResource";
-import { api } from "../lib/api";
+import { api, downloadEnrollmentConfirmation } from "../lib/api";
 
 type ModuleGroup = {
   category: string;
@@ -47,6 +49,9 @@ type PublicFormation = {
 type Confirmation = {
   reference: string;
   message: string;
+  confirmationPdf: string | null;
+  confirmationPdfStatus: "ready" | "failed";
+  whatsappNotificationStatus: "not_requested" | "accepted" | "unavailable" | "failed";
 };
 
 type Participant = {
@@ -54,6 +59,7 @@ type Participant = {
   email: string;
   phone: string;
   consent: boolean;
+  whatsappConsent: boolean;
   website: string;
 };
 
@@ -62,6 +68,7 @@ const initialParticipant: Participant = {
   email: "",
   phone: "",
   consent: false,
+  whatsappConsent: false,
   website: "",
 };
 
@@ -81,6 +88,7 @@ export default function PublicEnrollmentPage() {
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [pdfDownloadError, setPdfDownloadError] = useState<string | null>(null);
   const shouldReduceMotion = useReducedMotion();
   const motionDuration = shouldReduceMotion ? 0 : 0.3;
 
@@ -149,10 +157,19 @@ export default function PublicEnrollmentPage() {
           email: participant.email,
           phone: participant.phone,
           consent: participant.consent,
+          whatsappConsent: participant.whatsappConsent,
           website: participant.website,
         }),
       });
       setConfirmation(result);
+      setPdfDownloadError(null);
+      if (result.confirmationPdf) {
+        try {
+          downloadEnrollmentConfirmation(result.confirmationPdf, result.reference);
+        } catch {
+          setPdfDownloadError("Le téléchargement automatique n’a pas abouti. Utilisez le bouton de téléchargement ci-dessous ; votre demande reste enregistrée.");
+        }
+      }
       window.scrollTo({ top: 0, behavior: shouldReduceMotion ? "auto" : "smooth" });
     } catch (cause) {
       setFormError(getApiErrorMessage(cause));
@@ -167,14 +184,31 @@ export default function PublicEnrollmentPage() {
     setStep(1);
     setFormError("");
     setConfirmation(null);
+    setPdfDownloadError(null);
   }
+
+  function downloadConfirmation() {
+    if (!confirmation?.confirmationPdf) return;
+    try {
+      downloadEnrollmentConfirmation(confirmation.confirmationPdf, confirmation.reference);
+      setPdfDownloadError(null);
+    } catch {
+      setPdfDownloadError("Le PDF n’a pas pu être téléchargé. Votre demande reste enregistrée ; contactez l’équipe en indiquant votre référence.");
+    }
+  }
+
+  const whatsappNotificationMessage = {
+    accepted: "La notification a été acceptée par WhatsApp Business. La livraison finale dépend du service WhatsApp.",
+    unavailable: "Votre demande est bien enregistrée sur le portail, mais l’alerte WhatsApp n’est pas encore configurée. Ne renvoyez pas le formulaire ; contactez l’équipe avec votre référence.",
+    failed: "Votre demande est bien enregistrée sur le portail, mais l’alerte WhatsApp n’a pas abouti. Ne renvoyez pas le formulaire ; contactez l’équipe avec votre référence.",
+  } as const;
 
   return (
     <main className="public-site enrollment-page">
       <header className="public-header public-header--home enrollment-header">
         <div className="public-header__inner public-header__inner--home">
           <Link className="public-brand" to="/" aria-label="FASEG — accueil">
-            <span className="public-brand__seal"><img src="/assets/images/faseg-icon-192.png" alt="" /></span>
+            <span className="public-brand__seal"><img src="/assets/images/faseg-icon-192.png?v=2" alt="" /></span>
             <span className="public-brand__copy"><strong>FASEG</strong><small>ENTREPRENEURIAT & RÉUSSITE</small><i>UNIKIN · KINSHASA</i></span>
           </Link>
           <div className="public-institutions" aria-label="Institutions partenaires">
@@ -186,6 +220,7 @@ export default function PublicEnrollmentPage() {
           <nav className="public-nav" aria-label="Navigation principale">
             <div className="public-nav__links">
               <Link to="/">Accueil & formations</Link>
+              <Link to="/appels">Appels</Link>
               <Link to="/equipe-dirigeante">Notre équipe</Link>
             </div>
             <div className="public-nav__actions">
@@ -284,6 +319,25 @@ export default function PublicEnrollmentPage() {
                 <p>{confirmation.message}</p>
                 <div className="public-reference"><small>VOTRE RÉFÉRENCE</small><strong>{confirmation.reference}</strong></div>
                 <div className="enrollment-success__module"><BookOpen size={17} /><span>Module souhaité</span><strong>{selectedModule}</strong></div>
+                {confirmation.confirmationPdfStatus === "ready" && confirmation.confirmationPdf ? (
+                  <button className="public-button public-button--submit public-confirmation__download" type="button" onClick={downloadConfirmation}>
+                    <FileDown size={17} /> Télécharger ma confirmation PDF
+                  </button>
+                ) : (
+                  <div className="public-confirmation__notice public-confirmation__notice--warning" role="status">
+                    Votre demande est enregistrée, mais le PDF de confirmation n’a pas pu être généré. Ne renvoyez pas le formulaire ; contactez l’équipe avec votre référence.
+                  </div>
+                )}
+                {pdfDownloadError && <div className="public-confirmation__notice public-confirmation__notice--warning" role="status">{pdfDownloadError}</div>}
+                {confirmation.whatsappNotificationStatus !== "not_requested" && (
+                  <div
+                    className={`public-confirmation__notice ${confirmation.whatsappNotificationStatus === "accepted" ? "public-confirmation__notice--success" : "public-confirmation__notice--warning"}`}
+                    role="status"
+                  >
+                    <MessageCircle size={16} />
+                    <span>{whatsappNotificationMessage[confirmation.whatsappNotificationStatus]}</span>
+                  </div>
+                )}
                 <p className="public-confirmation__tip">Conservez cette référence. Pour toute question, appelez le <a href={`tel:${contactPhone}`}>{contactPhone}</a>.</p>
                 <Link className="public-button public-button--outline" to="/">Retour à l’accueil <ArrowRight size={16} /></Link>
                 <button className="enrollment-text-button" type="button" onClick={startAnotherEnrollment}>Préinscrire une autre personne</button>
@@ -451,6 +505,11 @@ export default function PublicEnrollmentPage() {
                           <span className="public-consent__box"><Check size={13} /></span>
                           <span>J’accepte que mes coordonnées soient utilisées pour traiter cette préinscription et me contacter au sujet de la formation FASEG.</span>
                         </label>
+                        <label className="public-consent enrollment-consent enrollment-whatsapp-consent">
+                          <input type="checkbox" checked={participant.whatsappConsent} onChange={(event) => updateParticipant("whatsappConsent", event.target.checked)} />
+                          <span className="public-consent__box"><Check size={13} /></span>
+                          <span>Optionnel : j’autorise la transmission de mon nom, téléphone, e-mail, module et référence au compte WhatsApp Business FASEG (+243 821 371 765), via Meta/WhatsApp, afin de notifier l’équipe. La préinscription reste possible sans cette autorisation.</span>
+                        </label>
                         {formError && <p className="public-form-error" role="alert">{formError}</p>}
                         <div className="enrollment-submit-row">
                           <button className="public-button public-button--outline" type="button" onClick={() => { setStep(1); setFormError(""); }} disabled={busy}><ArrowLeft size={16} /> Retour</button>
@@ -510,7 +569,7 @@ export default function PublicEnrollmentPage() {
       <footer className="public-footer">
         <div className="public-container public-footer__inner">
           <Link className="public-brand public-brand--footer" to="/">
-            <span className="public-brand__seal"><img src="/assets/images/faseg-icon-192.png" alt="" /></span>
+            <span className="public-brand__seal"><img src="/assets/images/faseg-icon-192.png?v=2" alt="" /></span>
             <span className="public-brand__copy"><strong>FASEG</strong><small>ENTREPRENEURIAT & RÉUSSITE</small></span>
           </Link>
           <p>Apprendre • Innover • Réussir.</p>

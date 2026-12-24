@@ -1,9 +1,8 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import bcrypt from "bcryptjs";
 
 export const sessionCookieName = "faseg_session";
+export const refreshCookieName = "faseg_refresh";
 export const csrfCookieName = "faseg_csrf";
-export const passwordRounds = 12;
 
 export function digest(value) {
   return createHash("sha256").update(value).digest("hex");
@@ -25,19 +24,6 @@ export function sessionDurationSeconds() {
   return Math.min(Math.max(Number.isFinite(hours) ? hours : 12, 1), 24 * 14) * 60 * 60;
 }
 
-export function tokenExpiryMinutes() {
-  const minutes = Number(process.env.PASSWORD_RESET_MINUTES || 30);
-  return Math.min(Math.max(Number.isFinite(minutes) ? minutes : 30, 5), 120);
-}
-
-export async function hashPassword(password) {
-  return bcrypt.hash(password, passwordRounds);
-}
-
-export async function verifyPassword(password, hash) {
-  return bcrypt.compare(password, hash);
-}
-
 export function publicUser(row) {
   return {
     id: row.id,
@@ -48,6 +34,9 @@ export function publicUser(row) {
     telephone: row.telephone,
     role: row.role,
     status: row.status,
+    avatarUrl: row.avatar_path
+      ? `/api/account/avatar?v=${encodeURIComponent(String(row.updated_at || ""))}`
+      : null,
   };
 }
 

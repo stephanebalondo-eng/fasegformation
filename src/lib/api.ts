@@ -7,6 +7,7 @@ export type ApiUser = {
   telephone: string;
   role: string;
   status: string;
+  avatarUrl: string | null;
 };
 
 export class ApiError extends Error {
@@ -90,20 +91,56 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   return data;
 }
 
-export async function downloadReport(report: string) {
-  const response = await fetch(`/api/reports/${encodeURIComponent(report)}.csv`, {
+async function downloadFile(path: string, defaultFilename: string, failureMessage: string) {
+  const response = await fetch(path, {
     credentials: "same-origin",
     cache: "no-store",
   });
   if (!response.ok) {
     const data = await response.json().catch(() => null) as { error?: string } | null;
-    throw new ApiError(data?.error || "Le rapport n’a pas pu être téléchargé.", response.status, "REPORT_FAILED");
+    throw new ApiError(data?.error || failureMessage, response.status, "REPORT_FAILED");
   }
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = response.headers.get("content-disposition")?.match(/filename="([^"]+)"/)?.[1] || "rapport.csv";
+  anchor.download = response.headers.get("content-disposition")?.match(/filename="([^"]+)"/)?.[1] || defaultFilename;
   anchor.click();
   URL.revokeObjectURL(url);
+}
+
+export async function downloadReport(report: string) {
+  await downloadFile(
+    `/api/reports/${encodeURIComponent(report)}.csv`,
+    "rapport.csv",
+    "Le rapport n’a pas pu être téléchargé.",
+  );
+}
+
+export async function downloadExecutiveReport() {
+  await downloadFile(
+    "/api/reports/executive.pdf",
+    "rapport-executif-faseg.pdf",
+    "Le rapport PDF n’a pas pu être généré.",
+  );
+}
+
+export function downloadEnrollmentConfirmation(encodedPdf: string, reference: string) {
+  let binary: string;
+  try {
+    binary = window.atob(encodedPdf);
+  } catch {
+    throw new ApiError("Le fichier PDF de confirmation est invalide.", 0, "INVALID_CONFIRMATION_PDF");
+  }
+  if (!binary.startsWith("%PDF-")) {
+    throw new ApiError("Le fichier PDF de confirmation est invalide.", 0, "INVALID_CONFIRMATION_PDF");
+  }
+
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `confirmation-faseg-${reference}.pdf`;
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

@@ -59,7 +59,7 @@ export default function LeadershipPage() {
       <header className="public-header">
         <div className="public-header__inner">
           <Link className="public-brand" to="/" aria-label="FASEG — accueil">
-            <span className="public-brand__seal"><img src="/assets/images/faseg-icon-192.png" alt="" /></span>
+            <span className="public-brand__seal"><img src="/assets/images/faseg-icon-192.png?v=2" alt="" /></span>
             <span className="public-brand__copy"><strong>FASEG</strong><small>ENTREPRENEURIAT & RÉUSSITE</small></span>
           </Link>
           <div className="public-institutions" aria-label="Institutions partenaires">
@@ -305,7 +305,7 @@ export default function LeadershipPage() {
       <footer className="public-footer">
         <div className="public-container public-footer__inner">
           <Link className="public-brand public-brand--footer" to="/">
-            <span className="public-brand__seal"><img src="/assets/images/faseg-icon-192.png" alt="" /></span>
+            <span className="public-brand__seal"><img src="/assets/images/faseg-icon-192.png?v=2" alt="" /></span>
             <span className="public-brand__copy"><strong>FASEG</strong><small>ENTREPRENEURIAT & RÉUSSITE</small></span>
           </Link>
           <p>Apprendre • Innover • Réussir.</p>

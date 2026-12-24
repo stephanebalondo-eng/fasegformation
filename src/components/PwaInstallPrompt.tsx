@@ -139,7 +139,7 @@ export default function PwaInstallPrompt() {
   return (
     <aside className={`pwa-install${isPublicPage ? " pwa-install--public" : ""}`} aria-label="Installation de l’application FASEG">
       <div className="pwa-install__top">
-        <span className="pwa-install__icon"><img src="/assets/images/faseg-icon-192.png" alt="Logo FASEG Entrepreneuriat" /></span>
+        <span className="pwa-install__icon"><img src="/assets/images/faseg-icon-192.png?v=2" alt="Logo FASEG Entrepreneuriat" /></span>
         <div className="pwa-install__copy">
           <span className="pwa-install__eyebrow">VOTRE ESPACE, PARTOUT</span>
           <strong>Installer FASEG</strong>

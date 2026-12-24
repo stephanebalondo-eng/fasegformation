@@ -10,7 +10,7 @@ export default function ResetPasswordPage() {
   const [busy, setBusy] = useState(false);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const token = searchParams.get("token") || "";
+  const token = searchParams.get("token") || new URLSearchParams(window.location.hash.slice(1)).get("access_token") || "";
   const [ready, setReady] = useState(Boolean(token));
   const [notice, setNotice] = useState<Notice>(token ? null : { kind: "error", message: "Ce lien est absent ou invalide. Demandez un nouveau lien de réinitialisation." });
   const [password, setPassword] = useState("");

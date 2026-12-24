@@ -1,15 +1,11 @@
-import { Activity, BadgeCheck, KeyRound, Save, ShieldCheck, UserRound } from "lucide-react";
-import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Activity, ShieldCheck } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
-import { ErrorState, InlineNotice, LoadingState, PageHeader, StatusBadge } from "../components/PortalUI";
-import { getApiErrorMessage, useResource } from "../hooks/useResource";
-import { api } from "../lib/api";
+import { ErrorState, LoadingState, PageHeader, StatusBadge } from "../components/PortalUI";
+import { useResource } from "../hooks/useResource";
 
 type SettingsData = {
   roles: { value: string; label: string }[];
   sessionHours: number;
-  passwordResetMinutes: number;
   audit: { id: string; action: string; entity: string; created_at: string; prenom: string | null; nom: string | null }[];
 };
 
@@ -27,100 +23,16 @@ const roleDescriptions: Record<string, string> = {
 };
 
 export default function SettingsPage() {
-  const { user, setUser } = useAuth();
-  const navigate = useNavigate();
-  const [busy, setBusy] = useState(false);
-  const [passwordBusy, setPasswordBusy] = useState(false);
-  const [notice, setNotice] = useState<{ kind: "success" | "error"; message: string } | null>(null);
+  const { user } = useAuth();
   const { data, loading, error, refresh } = useResource<SettingsData>("/api/admin/settings");
-
-  async function updateProfile(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    if (!form.reportValidity()) return;
-    const values = new FormData(form);
-    setBusy(true);
-    setNotice(null);
-    try {
-      const result = await api<{ user: typeof user }>("/api/account/profile", {
-        method: "PATCH",
-        body: JSON.stringify({
-          nom: values.get("nom"),
-          postnom: values.get("postnom"),
-          prenom: values.get("prenom"),
-          telephone: values.get("telephone"),
-        }),
-      });
-      if (result.user) setUser(result.user);
-      setNotice({ kind: "success", message: "Votre profil a été mis à jour." });
-    } catch (cause) {
-      setNotice({ kind: "error", message: getApiErrorMessage(cause) });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function updatePassword(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    if (!form.reportValidity()) return;
-    const values = new FormData(form);
-    if (values.get("password") !== values.get("confirmPassword")) {
-      setNotice({ kind: "error", message: "La confirmation du mot de passe ne correspond pas." });
-      return;
-    }
-    setPasswordBusy(true);
-    setNotice(null);
-    try {
-      const result = await api<{ message: string }>("/api/account/password", {
-        method: "POST",
-        body: JSON.stringify({ currentPassword: values.get("currentPassword"), password: values.get("password") }),
-      });
-      form.reset();
-      setUser(null);
-      navigate("/login", { replace: true, state: { notice: result.message } });
-    } catch (cause) {
-      setNotice({ kind: "error", message: getApiErrorMessage(cause) });
-    } finally {
-      setPasswordBusy(false);
-    }
-  }
 
   return (
     <>
-      <PageHeader eyebrow="Préférences & sécurité" title="Paramètres" description="Gérez les informations de votre compte et consultez les règles d’accès et l’activité administrative." />
-      {notice && <InlineNotice kind={notice.kind} message={notice.message} onClose={() => setNotice(null)} />}
-
-      <div className="settings-grid">
-        <section className="panel settings-panel">
-          <div className="panel-heading"><div><span className="panel-kicker">Informations personnelles</span><h2>Mon profil</h2></div><UserRound size={18} /></div>
-          <form className="settings-form" onSubmit={updateProfile}>
-            <div className="field-grid field-grid--two">
-              <label className="form-control-label">Nom<input name="nom" defaultValue={user?.nom} maxLength={100} required /></label>
-              <label className="form-control-label">Postnom<input name="postnom" defaultValue={user?.postnom} maxLength={100} required /></label>
-            </div>
-            <div className="field-grid field-grid--two">
-              <label className="form-control-label">Prénom<input name="prenom" defaultValue={user?.prenom} maxLength={100} required /></label>
-              <label className="form-control-label">Téléphone<input name="telephone" type="tel" defaultValue={user?.telephone} minLength={6} maxLength={40} required /></label>
-            </div>
-            <label className="form-control-label">E-mail institutionnel<input value={user?.email || ""} readOnly /></label>
-            <div className="settings-form__footer"><span><BadgeCheck size={15} /> Rôle : {user?.role?.replaceAll("_", " ")}</span><button className="button button--primary" disabled={busy} type="submit"><Save size={15} /> {busy ? "Enregistrement…" : "Enregistrer"}</button></div>
-          </form>
-        </section>
-
-        <section className="panel settings-panel">
-          <div className="panel-heading"><div><span className="panel-kicker">Protection de compte</span><h2>Changer le mot de passe</h2></div><KeyRound size={18} /></div>
-          <form className="settings-form" onSubmit={updatePassword}>
-            <label className="form-control-label">Mot de passe actuel<input name="currentPassword" type="password" autoComplete="current-password" required /></label>
-            <div className="field-grid field-grid--two">
-              <label className="form-control-label">Nouveau mot de passe<input name="password" type="password" autoComplete="new-password" minLength={12} required /></label>
-              <label className="form-control-label">Confirmation<input name="confirmPassword" type="password" autoComplete="new-password" minLength={12} required /></label>
-            </div>
-            <div className="security-banner"><ShieldCheck size={16} /><span>Le changement invalide toutes les sessions. Vous devrez vous reconnecter.</span></div>
-            <div className="settings-form__footer"><span>Minimum 12 caractères</span><button className="button button--quiet" disabled={passwordBusy} type="submit">{passwordBusy ? "Mise à jour…" : "Mettre à jour"}</button></div>
-          </form>
-        </section>
-      </div>
+      <PageHeader
+        eyebrow="Configuration administrative"
+        title="Paramètres"
+        description="Consultez les rôles, les règles d’accès et la traçabilité administrative."
+      />
 
       <section className="panel settings-panel roles-panel">
         <div className="panel-heading"><div><span className="panel-kicker">Gouvernance des accès</span><h2>Rôles disponibles</h2></div><ShieldCheck size={18} /></div>
@@ -135,7 +47,7 @@ export default function SettingsPage() {
             ))}
           </div>
         )}
-        {data && <div className="session-policy"><span>Durée maximale d’une session <strong>{data.sessionHours} h</strong></span><span>Lien de réinitialisation <strong>{data.passwordResetMinutes} min</strong></span></div>}
+        {data && <div className="session-policy"><span>Durée maximale d’une session <strong>{data.sessionHours} h</strong></span><span>Validité du lien de réinitialisation <strong>selon la configuration Supabase</strong></span></div>}
       </section>
 
       <section className="panel settings-panel audit-panel">

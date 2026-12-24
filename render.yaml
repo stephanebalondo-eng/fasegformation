@@ -6,19 +6,33 @@ services:
     region: frankfurt
     buildCommand: npm ci && npm run build
     startCommand: npm start
-    healthCheckPath: /api/public/formations
-    disk:
-      name: faseg-data
-      mountPath: /var/data
-      sizeGB: 1
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
       - key: APP_ORIGIN
         value: https://faseg-formation-1.vercel.app
-      - key: DATABASE_PATH
-        value: /var/data/faseg.sqlite
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        value: https://cgmqhiamjjzrijamdoqp.supabase.co
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: DATABASE_POOL_SIZE
+        value: "10"
       - key: SESSION_HOURS
         value: "12"
-      - key: PASSWORD_RESET_MINUTES
-        value: "30"
+      - key: WHATSAPP_ACCESS_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_ADMIN_PHONE
+        value: "243821371765"
+      - key: WHATSAPP_TEMPLATE_NAME
+        sync: false
+      - key: WHATSAPP_TEMPLATE_LANGUAGE
+        sync: false
+      - key: WHATSAPP_GRAPH_API_VERSION
+        sync: false

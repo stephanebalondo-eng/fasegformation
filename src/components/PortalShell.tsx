@@ -1,27 +1,54 @@
 import {
   ArrowUpRight,
   BookOpenCheck,
+  BriefcaseBusiness,
+  CalendarDays,
   ChartNoAxesCombined,
   CircleDollarSign,
+  FileText,
   LayoutDashboard,
   LogOut,
   Menu,
+  Handshake,
+  Newspaper,
+  FileStack,
+  Landmark,
+  MessagesSquare,
   Settings2,
   Shield,
+  UserRound,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { getApiErrorMessage } from "../hooks/useResource";
-import { ACCESS_READ_ROLES, FINANCE_ROLES, PEDAGOGICAL_ROLES, SETTINGS_ROLES, hasRole, roleLabel } from "../lib/roles";
+import { ACCESS_READ_ROLES, CALL_READ_ROLES, COMMUNITY_READ_ROLES, DOCUMENT_READ_ROLES, FINANCE_ROLES, NEWS_READ_ROLES, PARTNER_READ_ROLES, PEDAGOGICAL_ROLES, SERVICE_READ_ROLES, SETTINGS_ROLES, hasRole, roleLabel } from "../lib/roles";
 import { InlineNotice } from "./PortalUI";
+import UserAvatar from "./UserAvatar";
 
-const navigationGroups = [
+type NavigationItem = {
+  to: string;
+  label: string;
+  mobileLabel: string | null;
+  icon: LucideIcon;
+  roles: readonly string[];
+};
+
+const navigationGroups: { label: string; items: NavigationItem[] }[] = [
   {
     label: "PILOTAGE",
     items: [
       { to: "/dashboard", label: "Vue d’ensemble", mobileLabel: "Accueil", icon: LayoutDashboard, roles: [] },
+      { to: "/admin/activities", label: "Activités", mobileLabel: "Activités", icon: CalendarDays, roles: [] },
+      { to: "/admin/initiatives", label: "Programmes & projets", mobileLabel: "Projets", icon: BriefcaseBusiness, roles: [] },
+      { to: "/admin/partners", label: "Partenaires", mobileLabel: "Partenaires", icon: Handshake, roles: [...PARTNER_READ_ROLES] },
+      { to: "/admin/calls", label: "Appels à participation", mobileLabel: "Appels", icon: FileText, roles: [...CALL_READ_ROLES] },
+      { to: "/admin/news", label: "Actualités & communiqués", mobileLabel: "Actualités", icon: Newspaper, roles: [...NEWS_READ_ROLES] },
+      { to: "/admin/documents", label: "Documents officiels", mobileLabel: "Documents", icon: FileStack, roles: [...DOCUMENT_READ_ROLES] },
+      { to: "/admin/services", label: "Services & démarches", mobileLabel: "Services", icon: Landmark, roles: [...SERVICE_READ_ROLES] },
+      { to: "/admin/community", label: "Fil communautaire", mobileLabel: "Communauté", icon: MessagesSquare, roles: [...COMMUNITY_READ_ROLES] },
       { to: "/admin/reports", label: "Rapports", mobileLabel: "Rapports", icon: ChartNoAxesCombined, roles: [] },
     ],
   },
@@ -36,6 +63,7 @@ const navigationGroups = [
   {
     label: "ESPACE",
     items: [
+      { to: "/admin/profile", label: "Mon compte", mobileLabel: null, icon: UserRound, roles: [] },
       { to: "/admin/settings", label: "Paramètres", mobileLabel: null, icon: Settings2, roles: [...SETTINGS_ROLES] },
     ],
   },
@@ -43,11 +71,20 @@ const navigationGroups = [
 
 const headings: Record<string, { eyebrow: string; title: string }> = {
   "/dashboard": { eyebrow: "Votre espace", title: "Vue d’ensemble" },
+  "/admin/activities": { eyebrow: "Coordination ministérielle", title: "Activités" },
+  "/admin/initiatives": { eyebrow: "Portefeuille institutionnel", title: "Programmes & projets" },
+  "/admin/partners": { eyebrow: "Coopération institutionnelle", title: "Partenaires" },
+  "/admin/calls": { eyebrow: "Opportunités publiques", title: "Appels à participation" },
+  "/admin/news": { eyebrow: "Communication institutionnelle", title: "Actualités & communiqués" },
+  "/admin/documents": { eyebrow: "Référentiel institutionnel", title: "Documents officiels" },
+  "/admin/services": { eyebrow: "Accès aux démarches", title: "Services & démarches" },
+  "/admin/community": { eyebrow: "Communication directe", title: "Fil communautaire" },
   "/admin/access": { eyebrow: "Administration", title: "Accès & équipe" },
   "/admin/formations": { eyebrow: "Pédagogie", title: "Formations" },
   "/admin/finances": { eyebrow: "Gestion", title: "Finances" },
   "/admin/reports": { eyebrow: "Pilotage", title: "Rapports" },
   "/admin/settings": { eyebrow: "Configuration", title: "Paramètres" },
+  "/admin/profile": { eyebrow: "Espace personnel", title: "Mon compte" },
 };
 
 function initials(firstName: string, lastName: string) {
@@ -68,6 +105,17 @@ export default function PortalShell() {
   const mobileItems = navigationGroups
     .flatMap((group) => group.items)
     .filter((item) => item.mobileLabel && (item.roles.length === 0 || hasRole(user?.role, item.roles)));
+  const mobileFocusPath = hasRole(user?.role, PEDAGOGICAL_ROLES)
+    ? "/admin/formations"
+    : hasRole(user?.role, FINANCE_ROLES)
+      ? "/admin/finances"
+      : "/admin/reports";
+  const mobilePrimaryPaths = ["/dashboard", mobileFocusPath, "/admin/reports"];
+  const mobilePrimaryItems = mobilePrimaryPaths
+    .filter((path, index, paths) => paths.indexOf(path) === index)
+    .map((path) => mobileItems.find((item) => item.to === path))
+    .filter((item) => item !== undefined);
+  const hasPrimaryCurrentPage = mobilePrimaryItems.some((item) => item.to === location.pathname);
 
   useEffect(() => {
     if (!sidebarOpen) return;
@@ -101,6 +149,10 @@ export default function PortalShell() {
       if (menuButtonRef.current?.offsetParent) menuButtonRef.current.focus();
     };
   }, [sidebarOpen]);
+
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [location.pathname]);
 
   async function handleSignOut() {
     setNotice(null);
@@ -183,18 +235,20 @@ export default function PortalShell() {
           <div className="topbar-title"><span>{heading.eyebrow}</span><strong>{heading.title}</strong></div>
           <div className="topbar-right">
             <div className="topbar-status"><span /> Session sécurisée</div>
-            <div className="topbar-user">
-              <span className="avatar">{initials(user?.prenom || "F", user?.nom || "A")}</span>
+            <Link className="topbar-user" to="/admin/profile" aria-label={`Ouvrir le profil de ${user?.prenom || ""} ${user?.nom || ""}`}>
+              {user
+                ? <UserAvatar user={user} />
+                : <span className="avatar">{initials("F", "A")}</span>}
               <span className="topbar-user__copy"><strong>{user?.prenom} {user?.nom}</strong><small>{currentRoleLabel}</small></span>
-            </div>
+            </Link>
           </div>
         </header>
         <main className="portal-content" id="portal-main" tabIndex={-1}>
           {notice && <InlineNotice kind="error" message={notice} onClose={() => setNotice(null)} />}
           <Outlet />
         </main>
-        <nav className="mobile-bottom-nav" aria-label="Navigation mobile">
-          {mobileItems.map((item) => {
+        <nav className={`mobile-bottom-nav${sidebarOpen ? " mobile-bottom-nav--menu-open" : ""}`} aria-label="Navigation mobile">
+          {mobilePrimaryItems.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink
@@ -212,15 +266,17 @@ export default function PortalShell() {
           })}
           <button
             ref={menuButtonRef}
-            className={`mobile-bottom-nav__menu${sidebarOpen ? " mobile-bottom-nav__menu--open" : ""}`}
+            className={`mobile-bottom-nav__menu${sidebarOpen ? " mobile-bottom-nav__menu--open" : ""}${!hasPrimaryCurrentPage ? " mobile-bottom-nav__menu--current" : ""}`}
             type="button"
             aria-label={sidebarOpen ? "Fermer le menu complet" : "Ouvrir le menu complet"}
             aria-controls="admin-sidebar"
             aria-expanded={sidebarOpen}
             onClick={() => setSidebarOpen((open) => !open)}
           >
-            <Menu size={19} strokeWidth={1.8} aria-hidden="true" />
-            <span>Menu</span>
+            {sidebarOpen
+              ? <X size={19} strokeWidth={1.8} aria-hidden="true" />
+              : <Menu size={19} strokeWidth={1.8} aria-hidden="true" />}
+            <span>{sidebarOpen ? "Fermer" : "Menu"}</span>
           </button>
         </nav>
       </div>

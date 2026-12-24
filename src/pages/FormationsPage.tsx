@@ -149,7 +149,7 @@ export default function FormationsPage() {
             {!trainings.loading && !trainings.error && !trainings.data?.formations.length && (
               <div className="empty-state"><div className="empty-state__icon"><BookOpenCheck size={21} /></div><h3>Le catalogue est prêt à démarrer</h3><p>{canManageTrainings ? "Créez une première formation pour ouvrir le suivi pédagogique." : "Les formations publiées apparaîtront ici."}</p>{canManageTrainings && <button className="button button--quiet" type="button" onClick={() => setCreateOpen(true)}><CirclePlus size={15} /> Créer une formation</button>}</div>
             )}
-            <div className="table-footer"><span>{trainings.data?.formations.length || 0} formation(s)</span><span>Les changements sont enregistrés dans SQLite.</span></div>
+            <div className="table-footer"><span>{trainings.data?.formations.length || 0} formation(s)</span><span>Les changements sont enregistrés dans Supabase.</span></div>
           </>
         ) : (
           <>

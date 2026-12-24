@@ -82,7 +82,7 @@ export default function PublicTrainingPage() {
       <header className="public-header public-header--home">
         <div className="public-header__inner public-header__inner--home">
           <a className="public-brand" href="#accueil" aria-label="FASEG — accueil">
-            <span className="public-brand__seal"><img src="/assets/images/faseg-icon-192.png" alt="" /></span>
+            <span className="public-brand__seal"><img src="/assets/images/faseg-icon-192.png?v=2" alt="" /></span>
             <span className="public-brand__copy"><strong>FASEG</strong><small>ENTREPRENEURIAT & RÉUSSITE</small><i>UNIKIN · KINSHASA</i></span>
           </a>
           <div className="public-institutions" aria-label="Institutions partenaires">
@@ -96,6 +96,7 @@ export default function PublicTrainingPage() {
               <a href="#programme">Programme</a>
               <a href="#modalites">Modalités</a>
               <Link to="/equipe-dirigeante">Notre équipe</Link>
+              <Link to="/appels">Appels</Link>
             </div>
             <div className="public-nav__actions">
               <Link to="/inscription" className="public-nav__cta">Préinscription <ArrowRight size={15} /></Link>
@@ -437,7 +438,7 @@ export default function PublicTrainingPage() {
           transition={{ duration: shouldReduceMotion ? 0 : 0.4 }}
         >
           <a className="public-brand public-brand--footer" href="#accueil">
-            <span className="public-brand__seal"><img src="/assets/images/faseg-icon-192.png" alt="" /></span>
+            <span className="public-brand__seal"><img src="/assets/images/faseg-icon-192.png?v=2" alt="" /></span>
             <span className="public-brand__copy"><strong>FASEG</strong><small>ENTREPRENEURIAT & RÉUSSITE</small></span>
           </a>
           <p>Former aujourd’hui. Entreprendre demain.</p>

@@ -6,7 +6,7 @@ export default function NotFoundPage() {
     <main className="public-site not-found-page">
       <header className="not-found-page__header">
         <Link className="public-brand" to="/" aria-label="FASEG — accueil">
-          <span className="public-brand__seal"><img src="/assets/images/faseg-icon-192.png" alt="" /></span>
+          <span className="public-brand__seal"><img src="/assets/images/faseg-icon-192.png?v=2" alt="" /></span>
           <span className="public-brand__copy"><strong>FASEG</strong><small>ENTREPRENEURIAT & RÉUSSITE</small></span>
         </Link>
         <Link className="not-found-page__home" to="/"><ArrowLeft size={15} /> Accueil</Link>

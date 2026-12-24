@@ -1,4 +1,4 @@
-const CACHE_NAME = "faseg-shell-v1";
+const CACHE_NAME = "faseg-shell-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());

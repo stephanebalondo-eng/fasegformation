@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { ErrorState, InlineNotice, PageHeader } from "../components/PortalUI";
 import { getApiErrorMessage } from "../hooks/useResource";
-import { downloadReport } from "../lib/api";
+import { downloadExecutiveReport, downloadReport } from "../lib/api";
 import { ACCESS_MANAGE_ROLES, FINANCE_ROLES, PEDAGOGICAL_ROLES, hasRole } from "../lib/roles";
 
 const reports = [
@@ -21,6 +21,7 @@ export default function ReportsPage() {
   const canViewFinance = hasRole(user?.role, FINANCE_ROLES);
   const canViewAccess = hasRole(user?.role, ACCESS_MANAGE_ROLES);
   const canViewEnrollments = hasRole(user?.role, PEDAGOGICAL_ROLES);
+  const canGenerateExecutive = user?.role === "ministre" || user?.role === "vice_ministre";
   const availableReports = reports.filter((report) =>
     (report.id !== "finances" || canViewFinance) &&
     (report.id !== "acces" || canViewAccess) &&
@@ -41,11 +42,43 @@ export default function ReportsPage() {
     }
   }
 
+  async function exportExecutiveReport() {
+    setBusy("executive");
+    setError(null);
+    setNotice(null);
+    try {
+      await downloadExecutiveReport();
+      setNotice("Le rapport PDF est prêt. Les emplacements de signature doivent être signés à la main.");
+    } catch (cause) {
+      setError(getApiErrorMessage(cause));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   return (
     <>
-      <PageHeader eyebrow="Analyse & pilotage" title="Rapports" description="Exportez des fichiers CSV propres à partir des registres du portail. Les informations visibles respectent votre rôle." />
+      <PageHeader eyebrow="Analyse & pilotage" title="Rapports" description="Générez une synthèse institutionnelle PDF ou exportez les registres au format CSV. Les données respectent votre rôle." />
       {error && <ErrorState message={error} />}
       {notice && <InlineNotice message={notice} onClose={() => setNotice(null)} />}
+      {canGenerateExecutive && (
+        <section className="executive-report" aria-label="Rapport exécutif PDF">
+          <div className="executive-report__identity">
+            <span className="executive-report__icon"><FileBarChart2 size={21} /></span>
+            <div>
+              <span className="executive-report__eyebrow">ÉDITION INSTITUTIONNELLE · PDF</span>
+              <h2>Bilan exécutif FASEG</h2>
+              <p>Synthèse agrégée, logos institutionnels en filigrane et emplacements de signature du Ministre et de la Vice-ministre.</p>
+            </div>
+          </div>
+          <div className="executive-report__action">
+            <span className="executive-report__badge">PRÊT À SIGNER</span>
+            <button className="button button--primary" type="button" disabled={busy !== null} onClick={() => void exportExecutiveReport()}>
+              <ArrowDownToLine size={15} /> {busy === "executive" ? "Génération…" : "Générer le PDF"}
+            </button>
+          </div>
+        </section>
+      )}
       <section className="reports-grid">
         {availableReports.map((report, index) => {
           const Icon = report.icon;

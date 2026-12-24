@@ -81,20 +81,28 @@ export function MetricCard({ label, value, note, icon: Icon, tone = "navy" }: { 
   );
 }
 
-export function StatusBadge({ status }: { status: string }) {
+export function StatusBadge({ status, label }: { status: string; label?: string }) {
   const labels: Record<string, string> = {
     pending: "En attente",
+    pending_review: "À valider",
+    prospect: "Prospect",
+    in_discussion: "En discussion",
+    agreement_pending: "Accord en préparation",
+    paused: "En pause",
     active: "Actif",
     disabled: "Désactivé",
     confirmed: "Confirmée",
     cancelled: "Annulée",
+    approved: "Validée",
+    in_progress: "En cours",
+    completed: "Terminée",
     draft: "Brouillon",
     published: "Publiée",
     archived: "Archivée",
     paid: "Payé",
     refunded: "Remboursé",
   };
-  return <span className={`status-badge status-badge--${status}`}>{labels[status] || status}</span>;
+  return <span className={`status-badge status-badge--${status}`}>{label || labels[status] || status}</span>;
 }
 
 export function TableFrame({ children, minWidth = 720 }: { children: ReactNode; minWidth?: number }) {
