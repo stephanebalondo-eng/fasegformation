@@ -16,7 +16,7 @@ type ServiceItem = {
   processing_time:string;
   fee_text:string;
   contact_channel?:string;
-  is_featured:number;
+  is_featured:boolean;
 };
 const labels:Record<string,string> = {
   administrative:"Administratif",

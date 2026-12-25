@@ -17,7 +17,7 @@ type InstitutionalNews = {
   summary: string;
   body: string;
   status: NewsStatus;
-  is_featured: number;
+  is_featured: boolean;
   published_at: string | null;
 };
 
@@ -139,7 +139,7 @@ export default function NewsPage() {
       <section className="metrics-grid news-metrics" aria-label="Synthèse des actualités">
         <MetricCard label="À valider" value={news.filter((item) => item.status === "pending_review").length} note="Relecture institutionnelle" icon={Clock3} tone="gold" />
         <MetricCard label="Publiées" value={news.filter((item) => item.status === "published").length} note="Visibles sur le portail" icon={Newspaper} tone="green" />
-        <MetricCard label="Mises en avant" value={news.filter((item) => item.status === "published" && item.is_featured === 1).length} note="À la une publique" icon={Check} tone="blue" />
+        <MetricCard label="Mises en avant" value={news.filter((item) => item.status === "published" && Boolean(item.is_featured)).length} note="À la une publique" icon={Check} tone="blue" />
         <MetricCard label="Archivées" value={news.filter((item) => item.status === "archived").length} note="Historique institutionnel" icon={Archive} tone="navy" />
       </section>
       <section className="panel management-panel news-admin-panel">
@@ -183,7 +183,7 @@ export default function NewsPage() {
               </div>
               <label className="form-control-label">Résumé public<textarea name="summary" rows={3} minLength={15} maxLength={500} defaultValue={editingNews?.summary} required /></label>
               <label className="form-control-label">Contenu<textarea name="body" rows={10} minLength={30} maxLength={12000} defaultValue={editingNews?.body} required /></label>
-              <label className="news-featured-control"><input type="checkbox" name="isFeatured" defaultChecked={editingNews?.is_featured === 1} /><span><strong>Mettre à la une</strong><small>La publication sera priorisée sur le portail public.</small></span></label>
+              <label className="news-featured-control"><input type="checkbox" name="isFeatured" defaultChecked={Boolean(editingNews?.is_featured)} /><span><strong>Mettre à la une</strong><small>La publication sera priorisée sur le portail public.</small></span></label>
               <div className="modal-actions"><button className="button button--quiet" type="button" disabled={busy} onClick={() => setModalOpen(false)}>Annuler</button><button className="button button--primary" type="submit" disabled={busy}>{busy ? "Enregistrement…" : editingNews ? "Enregistrer" : "Créer le brouillon"}<Newspaper size={15} /></button></div>
             </form>
           </section>

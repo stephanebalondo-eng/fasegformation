@@ -15,7 +15,7 @@ type PublicDocument = {
   issuing_authority: string;
   document_number: string;
   effective_date: string | null;
-  is_featured: number;
+  is_featured: boolean;
   published_at: string | null;
 };
 

@@ -7,7 +7,7 @@ import { getApiErrorMessage, useResource } from "../hooks/useResource";
 import { api } from "../lib/api";
 
 type Comment={id:string;author_name:string;comment_text:string;created_at:string};
-type Post={id:string;reference:string;post_type:string;title:string;content:string;is_pinned:number;published_at:string;like_count:number;liked_by_user:number;comment_count:number;comments:Comment[]};
+type Post={id:string;reference:string;post_type:string;title:string;content:string;is_pinned:boolean;published_at:string;like_count:number;liked_by_user:number;comment_count:number;comments:Comment[]};
 const labels:Record<string,string>={activity:"Activité",announcement:"Annonce",highlight:"Moment fort",moment:"Actualité terrain",event:"Évènement"};
 export default function PublicCommunityPage(){
  const reduce=useReducedMotion(); const {data,loading,error,refresh}=useResource<{posts:Post[]}>("/api/public/community"); const [expanded,setExpanded]=useState<string|null>(null); const [commentForm,setCommentForm]=useState<Record<string,{name:string;email:string;text:string;consent:boolean}>>({}); const [busy,setBusy]=useState<string|null>(null); const [notice,setNotice]=useState("");

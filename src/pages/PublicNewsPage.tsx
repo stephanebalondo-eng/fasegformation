@@ -12,7 +12,7 @@ type PublicNews = {
   title: string;
   summary: string;
   body?: string;
-  is_featured: number;
+  is_featured: boolean;
   published_at: string | null;
 };
 

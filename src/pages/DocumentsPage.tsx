@@ -20,7 +20,7 @@ type OfficialDocument = {
   document_number: string;
   effective_date: string | null;
   status: DocumentStatus;
-  is_featured: number;
+  is_featured: boolean;
   published_at: string | null;
 };
 
@@ -146,7 +146,7 @@ export default function DocumentsPage() {
       <section className="metrics-grid documents-metrics" aria-label="Synthèse des documents">
         <MetricCard label="À valider" value={documents.filter((item) => item.status === "pending_review").length} note="Relecture institutionnelle" icon={Clock3} tone="gold" />
         <MetricCard label="Publiés" value={documents.filter((item) => item.status === "published").length} note="Consultables au public" icon={FileStack} tone="green" />
-        <MetricCard label="À la une" value={documents.filter((item) => item.status === "published" && item.is_featured === 1).length} note="Documents prioritaires" icon={Check} tone="blue" />
+        <MetricCard label="À la une" value={documents.filter((item) => item.status === "published" && Boolean(item.is_featured)).length} note="Documents prioritaires" icon={Check} tone="blue" />
         <MetricCard label="Archivés" value={documents.filter((item) => item.status === "archived").length} note="Historique institutionnel" icon={Archive} tone="navy" />
       </section>
       <section className="panel management-panel documents-admin-panel">
@@ -199,7 +199,7 @@ export default function DocumentsPage() {
               <label className="form-control-label">Date d’entrée en vigueur<input name="effectiveDate" type="date" defaultValue={editingDocument?.effective_date || ""} /></label>
               <label className="form-control-label">Résumé public<textarea name="summary" rows={3} minLength={15} maxLength={500} defaultValue={editingDocument?.summary} required /></label>
               <label className="form-control-label">Texte officiel<textarea name="documentBody" rows={10} minLength={30} maxLength={12000} defaultValue={editingDocument?.document_body} required /></label>
-              <label className="news-featured-control"><input type="checkbox" name="isFeatured" defaultChecked={editingDocument?.is_featured === 1} /><span><strong>Mettre à la une</strong><small>Prioriser ce document sur le portail public.</small></span></label>
+              <label className="news-featured-control"><input type="checkbox" name="isFeatured" defaultChecked={Boolean(editingDocument?.is_featured)} /><span><strong>Mettre à la une</strong><small>Prioriser ce document sur le portail public.</small></span></label>
               <div className="modal-actions"><button className="button button--quiet" type="button" disabled={busy} onClick={() => setModalOpen(false)}>Annuler</button><button className="button button--primary" type="submit" disabled={busy}>{busy ? "Enregistrement…" : editingDocument ? "Enregistrer" : "Créer le brouillon"}<FileStack size={15} /></button></div>
             </form>
           </section>

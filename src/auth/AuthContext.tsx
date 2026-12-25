@@ -15,7 +15,20 @@ const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
-  const isPublicRoute = pathname === "/" || pathname === "/inscription" || pathname === "/equipe-dirigeante";
+  const isPublicRoute =
+    pathname === "/"
+    || pathname === "/inscription"
+    || pathname === "/equipe-dirigeante"
+    || pathname === "/appels"
+    || pathname.startsWith("/appels/")
+    || pathname === "/actualites"
+    || pathname.startsWith("/actualites/")
+    || pathname === "/documents"
+    || pathname.startsWith("/documents/")
+    || pathname === "/services"
+    || pathname.startsWith("/services/")
+    || pathname === "/communauté"
+    || pathname === "/communaut%C3%A9";
   const [user, setUser] = useState<ApiUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [startupError, setStartupError] = useState<string | null>(null);

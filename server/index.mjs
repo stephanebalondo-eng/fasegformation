@@ -1726,7 +1726,7 @@ app.post("/api/news", requireAuth, newsManagers, async (request, response) => {
         (id, reference, slug, category, title, summary, body, is_featured, created_by)
       VALUES
         (@id, @reference, @slug, @category, @title, @summary, @body, @isFeatured, @createdBy)
-    `).run({ id, reference, slug, ...input, isFeatured: input.isFeatured ? 1 : 0, createdBy: request.user.id });
+    `).run({ id, reference, slug, ...input, isFeatured: input.isFeatured, createdBy: request.user.id });
     await recordAudit(request.user.id, "news.created", "institutional_news", id, { reference, category: input.category });
   });
   await createNews();
@@ -1745,7 +1745,7 @@ app.patch("/api/news/:id", requireAuth, newsManagers, async (request, response) 
   const updates = Object.entries(input);
   const assignments = updates.map(([key]) => `${columns[key]} = @${key}`);
   assignments.push("updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')");
-  const bindings = Object.fromEntries(updates.map(([key, value]) => [key, key === "isFeatured" ? (value ? 1 : 0) : value]));
+  const bindings = Object.fromEntries(updates.map(([key, value]) => [key, value]));
   bindings.id = request.params.id;
   const updateNews = db.transaction(async () => {
     const current = await db.prepare("SELECT * FROM institutional_news WHERE id = ?").get(request.params.id);
@@ -1814,7 +1814,7 @@ app.get("/api/public/news", async (_request, response) => {
     SELECT reference, slug, category, title, summary, is_featured, published_at
     FROM institutional_news
     WHERE status = 'published'
-      AND substr(published_at, 1, 10) <= ?
+      AND (published_at AT TIME ZONE 'Africa/Kinshasa')::date <= ?::date
     ORDER BY is_featured DESC, published_at DESC
   `).all(today);
   response.set("Cache-Control", "no-store");
@@ -1828,7 +1828,7 @@ app.get("/api/public/news/:slug", async (request, response) => {
     FROM institutional_news
     WHERE slug = ? COLLATE NOCASE
       AND status = 'published'
-      AND substr(published_at, 1, 10) <= ?
+      AND (published_at AT TIME ZONE 'Africa/Kinshasa')::date <= ?::date
   `).get(request.params.slug, today);
   if (!news) throw new HttpError(404, "Cette actualité n’est pas disponible.", "NEWS_UNAVAILABLE");
   response.set("Cache-Control", "no-store");
@@ -1881,7 +1881,7 @@ app.post("/api/documents", requireAuth, documentManagers, async (request, respon
       reference,
       slug,
       ...input,
-      isFeatured: input.isFeatured ? 1 : 0,
+      isFeatured: input.isFeatured,
       createdBy: request.user.id,
     });
     await recordAudit(request.user.id, "official_document.created", "official_document", id, {
@@ -1908,10 +1908,7 @@ app.patch("/api/documents/:id", requireAuth, documentManagers, async (request, r
   const updates = Object.entries(input);
   const assignments = updates.map(([key]) => `${columns[key]} = @${key}`);
   assignments.push("updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')");
-  const bindings = Object.fromEntries(updates.map(([key, value]) => [
-    key,
-    key === "isFeatured" ? (value ? 1 : 0) : value,
-  ]));
+  const bindings = Object.fromEntries(updates.map(([key, value]) => [key, value]));
   bindings.id = request.params.id;
   const updateDocument = db.transaction(async () => {
     const current = await db.prepare("SELECT * FROM official_documents WHERE id = ?").get(request.params.id);
@@ -1990,7 +1987,7 @@ app.get("/api/public/documents", async (_request, response) => {
     FROM official_documents
     WHERE status = 'published'
     ORDER BY is_featured DESC,
-      COALESCE(effective_date, substr(published_at, 1, 10)) DESC,
+      COALESCE(effective_date, (published_at AT TIME ZONE 'Africa/Kinshasa')::date) DESC,
       published_at DESC
   `).all();
   response.set("Cache-Control", "no-store");
@@ -2046,7 +2043,7 @@ app.post("/api/services", requireAuth, serviceManagers, async (request, response
        @requiredDocuments, @processingTime, @feeText, @contactChannel, @isFeatured, @createdBy)
   `).run({
     id, reference, slug, ...input,
-    isFeatured: input.isFeatured ? 1 : 0,
+    isFeatured: input.isFeatured,
     createdBy: request.user.id,
   });
   await recordAudit(request.user.id, "public_service.created", "public_service", id, {
@@ -2072,10 +2069,7 @@ app.patch("/api/services/:id", requireAuth, serviceManagers, async (request, res
   const updates = Object.entries(input);
   const assignments = updates.map(([key]) => `${columns[key]} = @${key}`);
   assignments.push("updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')");
-  const bindings = Object.fromEntries(updates.map(([key, value]) => [
-    key,
-    key === "isFeatured" ? (value ? 1 : 0) : value,
-  ]));
+  const bindings = Object.fromEntries(updates.map(([key, value]) => [key, value]));
   bindings.id = request.params.id;
   const current = await db.prepare("SELECT * FROM public_services WHERE id = ?").get(request.params.id);
   if (!current) throw new HttpError(404, "Service introuvable.", "SERVICE_NOT_FOUND");
@@ -2198,7 +2192,7 @@ app.post("/api/community", requireAuth, communityManagers, async (request, respo
   await db.prepare(`
     INSERT INTO community_posts (id, reference, post_type, title, content, is_pinned, created_by)
     VALUES (?, ?, ?, ?, ?, ?, ?)
-  `).run(id, reference, input.postType, input.title, input.content, input.isPinned ? 1 : 0, request.user.id);
+  `).run(id, reference, input.postType, input.title, input.content, input.isPinned, request.user.id);
   await recordAudit(request.user.id, "community_post.created", "community_post", id, { reference, postType: input.postType });
   response.status(201).json({ id, reference, message: "La publication a été enregistrée en brouillon." });
 });
@@ -2209,7 +2203,7 @@ app.patch("/api/community/:id", requireAuth, communityManagers, async (request, 
   const updates = Object.entries(input);
   const assignments = updates.map(([key]) => `${columns[key]} = @${key}`);
   assignments.push("updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')");
-  const bindings = Object.fromEntries(updates.map(([key, value]) => [key, key === "isPinned" ? (value ? 1 : 0) : value]));
+  const bindings = Object.fromEntries(updates.map(([key, value]) => [key, value]));
   bindings.id = request.params.id;
   const current = await db.prepare("SELECT status FROM community_posts WHERE id = ?").get(request.params.id);
   if (!current) throw new HttpError(404, "Publication introuvable.", "COMMUNITY_POST_NOT_FOUND");
@@ -2449,7 +2443,7 @@ app.post("/api/public/enrollments", enrollmentLimiter, async (request, response)
     const notification = await sendEnrollmentNotification(enrollment);
     whatsappNotificationStatus = notification.status;
     try {
-      db.transaction(async () => {
+      await db.transaction(async () => {
         await db.prepare(`
           UPDATE enrollments
           SET whatsapp_notification_status = ?, whatsapp_notification_message_id = ?
@@ -2582,9 +2576,9 @@ app.post("/api/finance/payments", requireAuth, financeRoles, async (request, res
   if (enrollment.currency !== input.currency) throw new HttpError(400, "La devise ne correspond pas à celle de la formation.", "CURRENCY_MISMATCH");
   const id = randomUUID();
   await db.prepare(`
-    INSERT INTO payments (id, enrollment_id, amount_cents, currency, method, reference, recorded_by)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `).run(id, input.enrollmentId, input.amountCents, input.currency, input.method, input.reference, request.user.id);
+    INSERT INTO payments (id, enrollment_id, amount_cents, currency, status, method, reference, received_at)
+    VALUES (?, ?, ?, ?, 'paid', ?, ?, now())
+  `).run(id, input.enrollmentId, input.amountCents, input.currency, input.method, input.reference);
   await recordAudit(request.user.id, "payment.recorded", "payment", id, { amountCents: input.amountCents, currency: input.currency });
   response.status(201).json({ id, message: "Paiement enregistré." });
 });
