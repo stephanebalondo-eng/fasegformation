@@ -29,7 +29,7 @@ export async function sendEnrollmentNotification(enrollment) {
   const { configuration, errorCode, missing } = readWhatsAppConfiguration();
   if (!configuration) {
     console.error("WhatsApp enrollment notification is unavailable", { errorCode, missing });
-    return { status: "unavailable", errorCode };
+    return { status: "unavailable", errorCode, missing };
   }
 
   let response;
