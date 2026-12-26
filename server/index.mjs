@@ -2805,7 +2805,11 @@ async function initializeDatabase() {
   }
 }
 
-app.listen(port, isProduction ? "0.0.0.0" : "127.0.0.1", () => {
-  console.log(`FASEG API listening on http://127.0.0.1:${port}`);
-  void initializeDatabase();
-});
+if (!process.env.VERCEL) {
+  app.listen(port, isProduction ? "0.0.0.0" : "127.0.0.1", () => {
+    console.log(`FASEG API listening on http://127.0.0.1:${port}`);
+    void initializeDatabase();
+  });
+}
+
+export default app;
