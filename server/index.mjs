@@ -880,7 +880,7 @@ app.get("/api/dashboard/summary", requireAuth, async (request, response) => {
     FROM enrollments
     WHERE trim(selected_module) != ''
     GROUP BY selected_module
-    ORDER BY count DESC, module COLLATE NOCASE
+    ORDER BY count DESC, selected_module COLLATE NOCASE
     LIMIT 5
   `).all();
   response.json({ summary, revenue, recent, enrollmentTrend, enrollmentToday, enrollmentStatuses, popularModules, canViewFinance: isFinance });
