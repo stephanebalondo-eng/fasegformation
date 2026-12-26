@@ -94,7 +94,7 @@ Le registre est privé et ne publie aucune information. Il ne demande que les co
 
 La page `/admin/news` permet de préparer des communiqués, décisions, événements, initiatives, partenariats et informations de formation. Une publication passe par brouillon, validation du contenu et publication réservée au Ministre ou à la Vice-ministre. Les actualités publiées sont accessibles sur `/actualites` et sur leur page détaillée publique.
 
-Le module ne demande aucun fichier ni média externe. Les annonces peuvent être mises à la une depuis l’interface administrative ; les actualités archivées restent dans l’historique interne et quittent automatiquement la diffusion publique.
+Les publications peuvent joindre jusqu’à 10 photos ou vidéos. Les formats acceptés sont JPG, PNG, WebP, GIF, MP4, WebM et MOV, avec une taille maximale de 100 Mo par fichier. Les médias sont envoyés directement vers le stockage Supabase sécurisé, puis affichés dans une galerie professionnelle sur le portail public. Les annonces peuvent être mises à la une depuis l’interface administrative ; les actualités archivées restent dans l’historique interne et quittent automatiquement la diffusion publique.
 
 ## Documents officiels
 

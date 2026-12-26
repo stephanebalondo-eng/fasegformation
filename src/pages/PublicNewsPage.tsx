@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { EmptyState, ErrorState, LoadingState } from "../components/PortalUI";
 import { useResource } from "../hooks/useResource";
+import type { NewsMedia } from "../lib/api";
 
 type PublicNews = {
   reference: string;
@@ -13,6 +14,7 @@ type PublicNews = {
   summary: string;
   body?: string;
   is_featured: boolean;
+  media_json: NewsMedia[];
   published_at: string | null;
 };
 
@@ -29,6 +31,20 @@ const categoryLabels: Record<string, string> = {
 function formatDate(value: string | null) {
   if (!value) return "";
   return new Intl.DateTimeFormat("fr-CD", { day: "2-digit", month: "long", year: "numeric" }).format(new Date(value));
+}
+
+function NewsMediaGallery({ media, featured = false }: { media: NewsMedia[]; featured?: boolean }) {
+  const visibleMedia = featured ? media.slice(0, 1) : media;
+  if (!visibleMedia.length) return null;
+  return (
+    <div className={`news-public-media${featured ? " news-public-media--featured" : ""}`}>
+      {visibleMedia.map((item, index) => item.kind === "video" ? (
+        <video key={`${item.path}-${index}`} src={item.url} controls preload="metadata" playsInline />
+      ) : (
+        <img key={`${item.path}-${index}`} src={item.url} alt="" loading="lazy" />
+      ))}
+    </div>
+  );
 }
 
 export default function PublicNewsPage() {
@@ -56,6 +72,7 @@ export default function PublicNewsPage() {
         {loading && !data ? <LoadingState label="Chargement des actualités…" /> : error && !data ? null : data?.news.length ? (
           <div className="news-public-grid">{data.news.map((item, index) => (
             <motion.article className={`news-public-card${item.is_featured ? " news-public-card--featured" : ""}`} key={item.slug} initial={reduceMotion ? false : { opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .15 }} transition={{ duration: reduceMotion ? 0 : .32, delay: reduceMotion ? 0 : index * .04 }}>
+              <NewsMediaGallery media={item.media_json || []} featured />
               <div className="news-public-card__top"><span>{categoryLabels[item.category] || "Actualité"}</span>{item.is_featured ? <strong>À la une</strong> : null}</div>
               <span className="public-call-card__reference">{item.reference}</span>
               <h2>{item.title}</h2>
@@ -92,6 +109,7 @@ export function PublicNewsDetailPage() {
             <h1>{data.news.title}</h1>
             <p className="news-detail-standfirst">{data.news.summary}</p>
             <div className="news-detail-date"><CalendarDays size={15} /> Publié le {formatDate(data.news.published_at)}</div>
+            <NewsMediaGallery media={data.news.media_json || []} />
             <div className="news-detail-body">{data.news.body}</div>
           </motion.article>
         ) : null}

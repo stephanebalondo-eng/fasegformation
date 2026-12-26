@@ -159,6 +159,52 @@ export async function downloadExecutiveReport() {
   );
 }
 
+export type NewsMedia = {
+  kind: "image" | "video";
+  url: string;
+  path: string;
+  mimeType: string;
+  size: number;
+  name: string;
+};
+
+export async function uploadNewsMedia(file: File): Promise<NewsMedia> {
+  const upload = await api<{
+    uploadUrl: string;
+    path: string;
+    publicUrl: string;
+    contentType: string;
+  }>("/api/news/media/upload-url", {
+    method: "POST",
+    body: JSON.stringify({
+      filename: file.name,
+      contentType: file.type,
+      size: file.size,
+    }),
+  });
+
+  const response = await fetch(upload.uploadUrl, {
+    method: "PUT",
+    headers: {
+      "content-type": upload.contentType,
+      "x-upsert": "false",
+    },
+    body: file,
+  });
+  if (!response.ok) {
+    throw new ApiError("L’envoi du média a échoué. Réessayez.", response.status, "NEWS_MEDIA_UPLOAD_FAILED");
+  }
+
+  return {
+    kind: upload.contentType.startsWith("video/") ? "video" : "image",
+    url: upload.publicUrl,
+    path: upload.path,
+    mimeType: upload.contentType,
+    size: file.size,
+    name: file.name,
+  };
+}
+
 export function downloadEnrollmentConfirmation(encodedPdf: string, reference: string) {
   let binary: string;
   try {

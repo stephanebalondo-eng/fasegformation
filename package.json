@@ -13,7 +13,7 @@
     "build": "tsc -b && vite build",
     "start": "node server/index.mjs",
     "create-admin": "node server/create-admin.mjs",
-    "test:database": "node --test server/database.test.mjs server/profile-avatar.test.mjs",
+    "test:database": "node --test server/database.test.mjs server/profile-avatar.test.mjs server/news-media.test.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -b --pretty"
   },

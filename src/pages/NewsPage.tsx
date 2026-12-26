@@ -1,9 +1,9 @@
-import { Archive, Check, CirclePlus, Clock3, Newspaper, Pencil, RotateCcw, Search, Send } from "lucide-react";
-import { useMemo, useState, type FormEvent } from "react";
+import { Archive, Check, CirclePlus, Clock3, ImagePlus, Newspaper, Pencil, RotateCcw, Search, Send, Trash2, Video } from "lucide-react";
+import { useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { EmptyState, ErrorState, InlineNotice, LoadingState, MetricCard, PageHeader, StatusBadge } from "../components/PortalUI";
 import { getApiErrorMessage, useResource } from "../hooks/useResource";
-import { api } from "../lib/api";
+import { api, uploadNewsMedia, type NewsMedia } from "../lib/api";
 import { NEWS_APPROVAL_ROLES, NEWS_MANAGE_ROLES, hasRole } from "../lib/roles";
 
 type NewsCategory = "communique" | "decision" | "event" | "initiative" | "partnership" | "formation" | "other";
@@ -18,6 +18,7 @@ type InstitutionalNews = {
   body: string;
   status: NewsStatus;
   is_featured: boolean;
+  media_json: NewsMedia[];
   published_at: string | null;
 };
 
@@ -51,6 +52,8 @@ export default function NewsPage() {
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [modalOpen, setModalOpen] = useState(false);
   const [editingNews, setEditingNews] = useState<InstitutionalNews | null>(null);
+  const [media, setMedia] = useState<NewsMedia[]>([]);
+  const [mediaBusy, setMediaBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [busyNews, setBusyNews] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ kind: "success" | "error"; message: string } | null>(null);
@@ -94,6 +97,7 @@ export default function NewsPage() {
       summary: values.get("summary"),
       body: values.get("body"),
       isFeatured: values.get("isFeatured") === "on",
+      media,
     });
     setBusy(true);
     setNotice(null);
@@ -108,6 +112,28 @@ export default function NewsPage() {
       setNotice({ kind: "error", message: getApiErrorMessage(cause) });
     } finally {
       setBusy(false);
+    }
+  }
+
+  function openNewsModal(item: InstitutionalNews | null = null) {
+    setEditingNews(item);
+    setMedia(item?.media_json || []);
+    setModalOpen(true);
+  }
+
+  async function addMedia(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.currentTarget.files || []);
+    event.currentTarget.value = "";
+    if (!files.length) return;
+    setMediaBusy(true);
+    setNotice(null);
+    try {
+      const uploaded = await Promise.all(files.map((file) => uploadNewsMedia(file)));
+      setMedia((current) => [...current, ...uploaded].slice(0, 10));
+    } catch (cause) {
+      setNotice({ kind: "error", message: getApiErrorMessage(cause) });
+    } finally {
+      setMediaBusy(false);
     }
   }
 
@@ -133,7 +159,7 @@ export default function NewsPage() {
         eyebrow="Communication institutionnelle"
         title="Actualités & communiqués"
         description="Préparez les publications du Ministère, faites-les valider puis diffusez-les sur le portail officiel."
-        actions={canManage ? <button className="button button--primary" type="button" onClick={() => { setEditingNews(null); setModalOpen(true); }}><CirclePlus size={16} /> Nouvelle actualité</button> : undefined}
+        actions={canManage ? <button className="button button--primary" type="button" onClick={() => openNewsModal()}><CirclePlus size={16} /> Nouvelle actualité</button> : undefined}
       />
       {notice && <InlineNotice kind={notice.kind} message={notice.message} onClose={() => setNotice(null)} />}
       <section className="metrics-grid news-metrics" aria-label="Synthèse des actualités">
@@ -163,7 +189,7 @@ export default function NewsPage() {
               <p>{item.summary}</p>
               <div className="news-admin-card__meta"><span>{item.is_featured ? "À la une" : "Publication standard"}</span><span>{formatDate(item.published_at)}</span></div>
               <div className="call-admin-actions">
-                {canManage && ["draft", "pending_review"].includes(item.status) && <button className="button button--quiet" type="button" onClick={() => { setEditingNews(item); setModalOpen(true); }}><Pencil size={14} /> Modifier</button>}
+                {canManage && ["draft", "pending_review"].includes(item.status) && <button className="button button--quiet" type="button" onClick={() => openNewsModal(item)}><Pencil size={14} /> Modifier</button>}
                 {actions(item).map(({ status, label, icon: Icon }) => (
                   <button className={`button ${status === "published" ? "button--primary" : "button--quiet"}`} type="button" key={status} disabled={busyNews === item.id} onClick={() => void changeStatus(item, status)}><Icon size={14} /> {busyNews === item.id ? "Mise à jour…" : label}</button>
                 ))}
@@ -175,7 +201,7 @@ export default function NewsPage() {
       {modalOpen && (
         <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setModalOpen(false); }}>
           <section className="modal-card news-form-modal" role="dialog" aria-modal="true" aria-labelledby="news-form-title">
-            <div className="modal-card__header"><div><span className="panel-kicker">{editingNews?.reference || "Communication officielle"}</span><h2 id="news-form-title">{editingNews ? "Modifier l’actualité" : "Nouvelle actualité"}</h2></div><button className="icon-button" type="button" aria-label="Fermer" disabled={busy} onClick={() => setModalOpen(false)}>×</button></div>
+            <div className="modal-card__header"><div><span className="panel-kicker">{editingNews?.reference || "Communication officielle"}</span><h2 id="news-form-title">{editingNews ? "Modifier l’actualité" : "Nouvelle actualité"}</h2></div><button className="icon-button" type="button" aria-label="Fermer" disabled={busy || mediaBusy} onClick={() => setModalOpen(false)}>×</button></div>
             <form className="modal-form" onSubmit={saveNews}>
               <div className="field-grid field-grid--two">
                 <label className="form-control-label">Catégorie<select name="category" defaultValue={editingNews?.category || "communique"}>{Object.entries(categoryLabels).map(([category, label]) => <option value={category} key={category}>{label}</option>)}</select></label>
@@ -183,8 +209,28 @@ export default function NewsPage() {
               </div>
               <label className="form-control-label">Résumé public<textarea name="summary" rows={3} minLength={15} maxLength={500} defaultValue={editingNews?.summary} required /></label>
               <label className="form-control-label">Contenu<textarea name="body" rows={10} minLength={30} maxLength={12000} defaultValue={editingNews?.body} required /></label>
+              <div className="news-media-editor">
+                <div className="news-media-editor__heading">
+                  <div><strong>Photos et vidéos</strong><small>Ajoutez jusqu’à 10 médias. Formats : JPG, PNG, WebP, GIF, MP4, WebM ou MOV.</small></div>
+                  <label className="button button--quiet">
+                    <ImagePlus size={15} /> {mediaBusy ? "Envoi…" : "Ajouter"}
+                    <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" multiple disabled={mediaBusy || busy || media.length >= 10} onChange={(event) => void addMedia(event)} />
+                  </label>
+                </div>
+                {media.length > 0 && (
+                  <div className="news-media-editor__grid">
+                    {media.map((item, index) => (
+                      <figure className="news-media-editor__item" key={`${item.path}-${index}`}>
+                        {item.kind === "video" ? <video src={item.url} controls preload="metadata" /> : <img src={item.url} alt="" />}
+                        <figcaption><span>{item.name}</span><button type="button" aria-label={`Retirer ${item.name}`} disabled={busy || mediaBusy} onClick={() => setMedia((current) => current.filter((_, itemIndex) => itemIndex !== index))}><Trash2 size={14} /></button></figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                )}
+                {media.length === 0 && <div className="news-media-editor__empty"><Video size={18} /><span>Aucun média ajouté. La publication restera uniquement textuelle.</span></div>}
+              </div>
               <label className="news-featured-control"><input type="checkbox" name="isFeatured" defaultChecked={Boolean(editingNews?.is_featured)} /><span><strong>Mettre à la une</strong><small>La publication sera priorisée sur le portail public.</small></span></label>
-              <div className="modal-actions"><button className="button button--quiet" type="button" disabled={busy} onClick={() => setModalOpen(false)}>Annuler</button><button className="button button--primary" type="submit" disabled={busy}>{busy ? "Enregistrement…" : editingNews ? "Enregistrer" : "Créer le brouillon"}<Newspaper size={15} /></button></div>
+              <div className="modal-actions"><button className="button button--quiet" type="button" disabled={busy || mediaBusy} onClick={() => setModalOpen(false)}>Annuler</button><button className="button button--primary" type="submit" disabled={busy || mediaBusy}>{busy ? "Enregistrement…" : editingNews ? "Enregistrer" : "Créer le brouillon"}<Newspaper size={15} /></button></div>
             </form>
           </section>
         </div>

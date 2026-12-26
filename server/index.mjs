@@ -16,6 +16,12 @@ import {
   PROFILE_AVATAR_BUCKET,
   profileAvatarExtension,
 } from "./profile-avatar.mjs";
+import {
+  isSupportedNewsMedia,
+  MAX_NEWS_MEDIA_BYTES,
+  NEWS_MEDIA_BUCKET,
+  newsMediaExtension,
+} from "./news-media.mjs";
 import { createSupabaseAuthClient, supabaseAdmin } from "./supabase.mjs";
 import { sendEnrollmentNotification } from "./whatsapp.mjs";
 import {
@@ -438,18 +444,42 @@ const callApplicationStatusSchema = z.object({
 
 const newsCategories = ["communique", "decision", "event", "initiative", "partnership", "formation", "other"];
 const newsStatuses = ["draft", "pending_review", "published", "archived"];
+const newsMediaSchema = z.object({
+  kind: z.enum(["image", "video"]),
+  url: z.string().url(),
+  path: z.string().trim().min(1).max(500),
+  mimeType: z.string().trim().min(1).max(100),
+  size: z.number().int().positive().max(MAX_NEWS_MEDIA_BYTES),
+  name: z.string().trim().min(1).max(180),
+}).superRefine((media, context) => {
+  if (!isSupportedNewsMedia(media.mimeType, media.size)) {
+    context.addIssue({ code: "custom", message: "Ce format de média n’est pas pris en charge." });
+  }
+  if (media.kind === "image" && !media.mimeType.startsWith("image/")) {
+    context.addIssue({ code: "custom", message: "Le type du fichier image est invalide." });
+  }
+  if (media.kind === "video" && !media.mimeType.startsWith("video/")) {
+    context.addIssue({ code: "custom", message: "Le type du fichier vidéo est invalide." });
+  }
+});
 const newsFieldsSchema = {
   category: z.enum(newsCategories),
   title: z.string().trim().min(5).max(180),
   summary: z.string().trim().min(15).max(500),
   body: z.string().trim().min(30).max(12000),
   isFeatured: z.boolean().default(false),
+  media: z.array(newsMediaSchema).max(10).default([]),
 };
 const newsSchema = z.object(newsFieldsSchema);
 const newsPatchSchema = z.object(newsFieldsSchema).partial()
   .refine((news) => Object.keys(news).length > 0, "Aucune modification à enregistrer.");
 const newsStatusSchema = z.object({
   status: z.enum(newsStatuses),
+});
+const newsMediaUploadSchema = z.object({
+  filename: z.string().trim().min(1).max(180),
+  contentType: z.string().trim().min(1).max(100),
+  size: z.number().int().positive().max(MAX_NEWS_MEDIA_BYTES),
 });
 
 const documentTypes = ["law", "decree", "order", "decision", "report", "guide", "press_release", "other"];
@@ -1711,6 +1741,30 @@ function newsSlug(value) {
     .slice(0, 80) || "actualite";
 }
 
+app.post("/api/news/media/upload-url", requireAuth, newsManagers, async (request, response) => {
+  const input = assertValid(newsMediaUploadSchema, request.body);
+  const contentType = input.contentType.toLowerCase();
+  if (!isSupportedNewsMedia(contentType, input.size)) {
+    throw new HttpError(415, "Choisissez une photo JPG, PNG, WebP ou GIF, ou une vidéo MP4, WebM ou MOV.", "NEWS_MEDIA_INVALID");
+  }
+
+  const extension = newsMediaExtension(contentType);
+  const storagePath = `news/${request.user.id}/${randomUUID()}.${extension}`;
+  const bucket = supabaseAdmin.storage.from(NEWS_MEDIA_BUCKET);
+  const { data, error } = await bucket.createSignedUploadUrl(storagePath);
+  if (error || !data) {
+    console.error("News media signed upload URL failed", error?.message || "Signed upload URL is missing.");
+    throw new HttpError(503, "La préparation de l’envoi du média a échoué. Réessayez.", "NEWS_MEDIA_UPLOAD_URL_FAILED");
+  }
+
+  response.json({
+    uploadUrl: data.signedUrl,
+    path: storagePath,
+    publicUrl: bucket.getPublicUrl(storagePath).data.publicUrl,
+    contentType,
+  });
+});
+
 app.get("/api/news", requireAuth, newsReaders, async (_request, response) => {
   const news = await db.prepare(`
     SELECT n.*, creator.prenom || ' ' || creator.nom AS created_by_name,
@@ -1737,10 +1791,18 @@ app.post("/api/news", requireAuth, newsManagers, async (request, response) => {
   const createNews = db.transaction(async () => {
     await db.prepare(`
       INSERT INTO institutional_news
-        (id, reference, slug, category, title, summary, body, is_featured, created_by)
+        (id, reference, slug, category, title, summary, body, is_featured, media_json, created_by)
       VALUES
-        (@id, @reference, @slug, @category, @title, @summary, @body, @isFeatured, @createdBy)
-    `).run({ id, reference, slug, ...input, isFeatured: input.isFeatured, createdBy: request.user.id });
+        (@id, @reference, @slug, @category, @title, @summary, @body, @isFeatured, @mediaJson, @createdBy)
+    `).run({
+      id,
+      reference,
+      slug,
+      ...input,
+      mediaJson: JSON.stringify(input.media),
+      isFeatured: input.isFeatured,
+      createdBy: request.user.id,
+    });
     await recordAudit(request.user.id, "news.created", "institutional_news", id, { reference, category: input.category });
   });
   await createNews();
@@ -1755,11 +1817,15 @@ app.patch("/api/news/:id", requireAuth, newsManagers, async (request, response) 
     summary: "summary",
     body: "body",
     isFeatured: "is_featured",
+    media: "media_json",
   };
   const updates = Object.entries(input);
   const assignments = updates.map(([key]) => `${columns[key]} = @${key}`);
   assignments.push("updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')");
-  const bindings = Object.fromEntries(updates.map(([key, value]) => [key, value]));
+  const bindings = Object.fromEntries(updates.map(([key, value]) => [
+    key,
+    key === "media" ? JSON.stringify(value) : value,
+  ]));
   bindings.id = request.params.id;
   const updateNews = db.transaction(async () => {
     const current = await db.prepare("SELECT * FROM institutional_news WHERE id = ?").get(request.params.id);
@@ -1772,8 +1838,23 @@ app.patch("/api/news/:id", requireAuth, newsManagers, async (request, response) 
       throw new HttpError(409, "L’actualité a changé pendant la modification. Actualisez la page puis réessayez.", "NEWS_UPDATE_CONFLICT");
     }
     await recordAudit(request.user.id, "news.updated", "institutional_news", current.id, { fields: updates.map(([key]) => key) });
+    return Array.isArray(current.media_json) ? current.media_json : [];
   });
-  await updateNews();
+  const previousMedia = await updateNews();
+  if (input.media) {
+    const retainedPaths = new Set(input.media.map((item) => item.path));
+    const removedPaths = previousMedia
+      .filter((item) => !retainedPaths.has(item.path))
+      .map((item) => item.path);
+    if (removedPaths.length) {
+      const { error: cleanupError } = await supabaseAdmin.storage
+        .from(NEWS_MEDIA_BUCKET)
+        .remove(removedPaths);
+      if (cleanupError) {
+        console.error("Removed news media cleanup failed", cleanupError.message);
+      }
+    }
+  }
   response.json({ message: "L’actualité a été mise à jour." });
 });
 
@@ -1825,7 +1906,7 @@ app.patch("/api/news/:id/status", requireAuth, newsManagers, async (request, res
 app.get("/api/public/news", async (_request, response) => {
   const today = institutionDate();
   const news = await db.prepare(`
-    SELECT reference, slug, category, title, summary, is_featured, published_at
+    SELECT reference, slug, category, title, summary, is_featured, media_json, published_at
     FROM institutional_news
     WHERE status = 'published'
       AND (published_at AT TIME ZONE 'Africa/Kinshasa')::date <= ?::date
@@ -1838,7 +1919,7 @@ app.get("/api/public/news", async (_request, response) => {
 app.get("/api/public/news/:slug", async (request, response) => {
   const today = institutionDate();
   const news = await db.prepare(`
-    SELECT reference, slug, category, title, summary, body, is_featured, published_at
+    SELECT reference, slug, category, title, summary, body, is_featured, media_json, published_at
     FROM institutional_news
     WHERE slug = ? COLLATE NOCASE
       AND status = 'published'
