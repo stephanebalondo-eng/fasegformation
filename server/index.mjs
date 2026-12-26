@@ -39,6 +39,9 @@ import {
 const app = express();
 const isProduction = process.env.NODE_ENV === "production";
 const configuredAppOrigin = process.env.APP_ORIGIN || process.env.RENDER_EXTERNAL_URL;
+const supabaseOrigin = process.env.SUPABASE_URL
+  ? new URL(process.env.SUPABASE_URL).origin
+  : null;
 if (isProduction && !configuredAppOrigin) {
   throw new Error("APP_ORIGIN or RENDER_EXTERNAL_URL must be set to the public site origin in production.");
 }
@@ -115,7 +118,8 @@ app.use(helmet({
       fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
       formAction: ["'self'"],
       frameAncestors: ["'none'"],
-      imgSrc: ["'self'", "data:"],
+      imgSrc: ["'self'", "data:", ...(supabaseOrigin ? [supabaseOrigin] : [])],
+      mediaSrc: ["'self'", ...(supabaseOrigin ? [supabaseOrigin] : [])],
       objectSrc: ["'none'"],
       scriptSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
@@ -1912,7 +1916,7 @@ app.get("/api/public/news", async (_request, response) => {
       AND (published_at AT TIME ZONE 'Africa/Kinshasa')::date <= ?::date
     ORDER BY is_featured DESC, published_at DESC
   `).all(today);
-  setPublicCache(response);
+  response.set("Cache-Control", "no-store");
   response.json({ news });
 });
 
@@ -1926,7 +1930,7 @@ app.get("/api/public/news/:slug", async (request, response) => {
       AND (published_at AT TIME ZONE 'Africa/Kinshasa')::date <= ?::date
   `).get(request.params.slug, today);
   if (!news) throw new HttpError(404, "Cette actualité n’est pas disponible.", "NEWS_UNAVAILABLE");
-  setPublicCache(response);
+  response.set("Cache-Control", "no-store");
   response.json({ news });
 });
 
