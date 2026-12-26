@@ -76,6 +76,8 @@ export const SERVICE_APPROVAL_ROLES = ["ministre", "vice_ministre"] as const;
 export const COMMUNITY_READ_ROLES = ["ministre", "vice_ministre", "dircab", "secretaire", "communication"] as const;
 export const COMMUNITY_MANAGE_ROLES = ["ministre", "vice_ministre", "dircab", "secretaire", "communication"] as const;
 export const COMMUNITY_APPROVAL_ROLES = ["ministre", "vice_ministre"] as const;
+export const BOKOLA_READ_ROLES = ["ministre", "vice_ministre", "dircab", "responsable_technique"] as const;
+export const BOKOLA_MANAGE_ROLES = ["ministre", "vice_ministre", "dircab"] as const;
 
 export function hasRole(role: string | undefined, allowedRoles: readonly string[]) {
   return role !== undefined && allowedRoles.includes(role);

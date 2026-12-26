@@ -4413,3 +4413,136 @@ textarea:focus-visible,
 .community-comment-form .public-button{justify-self:end}
 @media(max-width:760px){.community-public-hero__inner{align-items:flex-start;flex-direction:column;gap:24px}.community-public-heading{align-items:flex-start;flex-direction:column}.community-public-grid{grid-template-columns:1fr}.community-feed-card--expanded{grid-column:auto}.community-comments__list{grid-template-columns:1fr}}
 @media(max-width:620px){.community-admin-filters{grid-template-columns:1fr}.community-comment-admin{flex-direction:column}.community-comment-actions{width:100%}.community-comment-actions .button{flex:1}.community-public-content{padding-top:36px;padding-bottom:70px}.community-public-heading__metrics{flex-wrap:wrap}.community-public-hero__proof{width:100%;min-width:0;box-sizing:border-box}.community-feed-card h2{font-size:18px}.community-feed-card__body{font-size:10px}.community-comment-form__identity{grid-template-columns:1fr}.community-comment-form .public-button{width:100%;justify-content:center}.community-comments{padding:16px}.public-mobile-nav{grid-template-columns:repeat(5,minmax(0,1fr))}.public-mobile-nav__link{min-height:50px;font-size:7px}.public-mobile-nav__link svg{width:14px;height:14px}}
+
+.bokola-page{background:#f8f9fb}
+.bokola-header .public-nav{margin-left:auto}
+.bokola-hero{position:relative;overflow:hidden;padding:clamp(65px,8vw,108px) 0;color:#fff;background:linear-gradient(115deg,#111c35,#1c3155 64%,#243f65)}
+.bokola-hero__pattern{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(90deg,#000,transparent 85%)}
+.bokola-hero__inner{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);align-items:center;gap:clamp(40px,8vw,90px)}
+.bokola-hero__copy{max-width:680px}
+.bokola-eyebrow,.bokola-overline{display:inline-flex;align-items:center;gap:8px;color:#b99450;font-size:9px;font-weight:850;letter-spacing:.16em;text-transform:uppercase}
+.bokola-hero .bokola-eyebrow{color:#e5c778}
+.bokola-hero h1{margin:18px 0 14px;font:750 clamp(44px,7vw,76px)/1 "Manrope",sans-serif;letter-spacing:-.065em}
+.bokola-hero h1 em{color:#e2c379;font-style:normal;font-weight:500}
+.bokola-hero__copy>p{max-width:620px;margin:0;color:rgba(255,255,255,.72);font-size:15px;line-height:1.75}
+.bokola-hero__proof{display:flex;flex-wrap:wrap;gap:13px;margin-top:27px}
+.bokola-hero__proof span{display:inline-flex;align-items:center;gap:7px;color:rgba(255,255,255,.66);font-size:10px}
+.bokola-hero__proof svg{color:#dcbf79}
+.bokola-hero__card{display:grid;gap:13px;padding:27px;border:1px solid rgba(255,255,255,.15);border-radius:16px;background:rgba(5,14,32,.27);box-shadow:0 25px 70px rgba(3,10,25,.28);backdrop-filter:blur(14px)}
+.bokola-hero__card>span{color:#dcbc74;font-size:8px;font-weight:850;letter-spacing:.16em}
+.bokola-hero__card>strong{font:650 23px/1.35 "Manrope",sans-serif}
+.bokola-hero__card>p{margin:0;color:rgba(255,255,255,.62);font-size:11px;line-height:1.7}
+.bokola-hero__card>div{display:flex;align-items:center;gap:8px;padding-top:11px;border-top:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.73);font-size:10px}
+.bokola-hero__card>div svg{color:#a8d8b5}
+.bokola-content{padding:clamp(55px,8vw,94px) 0}
+.bokola-layout{display:grid;grid-template-columns:minmax(240px,.72fr) minmax(0,1.28fr);align-items:start;gap:clamp(32px,6vw,72px)}
+.bokola-aside{position:sticky;top:104px;padding-top:10px}
+.bokola-aside h2{margin:13px 0 28px;color:#24334f;font:650 clamp(28px,3vw,38px)/1.15 "Manrope",sans-serif;letter-spacing:-.045em}
+.bokola-aside__steps{display:grid;gap:18px}
+.bokola-aside__steps>div{display:flex;align-items:flex-start;gap:13px}
+.bokola-aside__steps>div>span{width:38px;height:38px;display:grid;place-items:center;flex:0 0 auto;border:1px solid #e5d7bc;border-radius:10px;color:#9a7737;background:#fbf8f0;font:800 10px "Manrope",sans-serif}
+.bokola-aside__steps strong{color:#344159;font-size:11px}
+.bokola-aside__steps p{margin:4px 0 0;color:#7d8798;font-size:10px;line-height:1.55}
+.bokola-aside__note{display:flex;align-items:flex-start;gap:10px;margin-top:28px;padding:15px;border:1px solid #e5e8ed;border-radius:11px;background:#fff}
+.bokola-aside__note svg{flex:0 0 auto;color:#a17d38}
+.bokola-aside__note p{display:grid;gap:4px;margin:0}
+.bokola-aside__note strong{color:#3c4962;font-size:10px}
+.bokola-aside__note span{color:#8992a2;font-size:9px;line-height:1.55}
+.bokola-form-card{padding:clamp(25px,4vw,42px);border:1px solid #e4e7ed;border-radius:16px;background:#fff;box-shadow:0 18px 55px rgba(17,29,58,.07)}
+.bokola-form-card__heading{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
+.bokola-form-card__heading h2{margin:9px 0 0;color:#26334e;font:700 clamp(25px,3vw,34px)/1.2 "Manrope",sans-serif;letter-spacing:-.045em}
+.bokola-step-count{padding:8px 10px;border:1px solid #e7e9ee;border-radius:99px;color:#7f8999;background:#f8f9fb;font-size:9px;font-weight:700}
+.bokola-progress{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:23px 0 28px}
+.bokola-progress span{height:4px;border-radius:99px;background:#e9ecf1}
+.bokola-progress span.is-active{background:linear-gradient(90deg,#bd9650,#d2b773)}
+.bokola-form{display:grid;gap:22px}
+.bokola-step{display:grid;gap:18px}
+.bokola-step__title{display:flex;align-items:center;gap:11px;padding-bottom:16px;border-bottom:1px solid #edf0f3}
+.bokola-step__title>svg{color:#a27c36}
+.bokola-step__title>div{display:grid;gap:4px}
+.bokola-step__title strong{color:#35425c;font-size:12px}
+.bokola-step__title span{color:#8791a1;font-size:9px}
+.bokola-field-grid{display:grid;gap:13px}
+.bokola-field-grid--two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bokola-field-grid--three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bokola-step>label,.bokola-field-grid label{display:grid;gap:7px;color:#647187;font-size:9px;font-weight:750}
+.bokola-step input,.bokola-step textarea,.bokola-step select{width:100%;box-sizing:border-box;border:1px solid #dce1e8;border-radius:9px;outline:none;color:#303d56;background:#fff;font:500 11px "DM Sans",sans-serif;transition:border-color .18s,box-shadow .18s}
+.bokola-step input,.bokola-step select{min-height:46px;padding:0 12px}
+.bokola-step textarea{min-height:104px;padding:11px 12px;resize:vertical}
+.bokola-step input:focus,.bokola-step textarea:focus,.bokola-step select:focus{border-color:#9aa6b7;box-shadow:0 0 0 3px rgba(25,42,72,.06)}
+.bokola-honeypot{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}
+.bokola-consent{display:grid!important;grid-template-columns:auto 1fr!important;align-items:start;gap:9px!important;padding:14px;border:1px solid #e8e1d2;border-radius:10px;background:#fcfaf5}
+.bokola-consent input{position:absolute;opacity:0;pointer-events:none}
+.bokola-consent>span{width:21px;height:21px;display:grid;place-items:center;border:1px solid #d7c8a8;border-radius:6px;color:transparent;background:#fff}
+.bokola-consent input:checked+span{color:#fff;border-color:#263d61;background:#263d61}
+.bokola-consent small{color:#69758a;font-size:9px;font-weight:500;line-height:1.6}
+.bokola-review{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.bokola-review>div{display:grid;gap:5px;padding:13px;border:1px solid #e5e8ed;border-radius:10px;background:#fafbfc}
+.bokola-review span,.bokola-detail>div>span{color:#9a7a3a;font-size:8px;font-weight:850;letter-spacing:.09em;text-transform:uppercase}
+.bokola-review strong,.bokola-detail strong{color:#344159;font-size:10px}
+.bokola-review small,.bokola-detail small{color:#8993a3;font-size:8px;line-height:1.5}
+.bokola-form-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:7px}
+.bokola-button{min-height:45px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 17px;border-radius:9px;font:750 10px "DM Sans",sans-serif;text-decoration:none;cursor:pointer}
+.bokola-button--primary{border:1px solid #1e3052;color:#fff;background:linear-gradient(140deg,#263d61,#172846);box-shadow:0 8px 18px rgba(17,29,58,.17)}
+.bokola-button--quiet{border:1px solid #dfe3e9;color:#59667b;background:#fff}
+.bokola-button:disabled{opacity:.55;cursor:not-allowed}
+.bokola-form-error{padding:11px 13px;border:1px solid #efcccc;border-radius:9px;color:#9a3d3d;background:#fff6f6;font-size:10px}
+.bokola-confirmation{display:grid;justify-items:center;padding:22px 0;text-align:center}
+.bokola-confirmation__icon{width:66px;height:66px;display:grid;place-items:center;margin-bottom:18px;border-radius:50%;color:#fff;background:linear-gradient(145deg,#4a956a,#2f7550);box-shadow:0 13px 30px rgba(47,117,80,.18)}
+.bokola-confirmation h2{margin:12px 0 10px;color:#26334e;font:700 clamp(26px,4vw,38px)/1.15 "Manrope",sans-serif;letter-spacing:-.045em}
+.bokola-confirmation>p{max-width:560px;margin:0;color:#748095;font-size:11px;line-height:1.7}
+.bokola-reference{display:grid;gap:6px;margin:24px 0;padding:16px 25px;border:1px solid #e4dcc9;border-radius:11px;background:#fbf8f0}
+.bokola-reference small{color:#9a7a3a;font-size:8px;font-weight:850;letter-spacing:.14em}
+.bokola-reference strong{color:#26334e;font:750 20px "Manrope",sans-serif;letter-spacing:.08em}
+.bokola-contact{padding:38px 0;color:#fff;background:#172846}
+.bokola-contact__inner{display:flex;align-items:center;justify-content:space-between;gap:24px}
+.bokola-contact h2{margin:8px 0 0;font:650 23px "Manrope",sans-serif}
+.bokola-contact__inner>div:last-child{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:14px}
+.bokola-contact__inner>div:last-child span{display:inline-flex;align-items:center;gap:7px;color:rgba(255,255,255,.68);font-size:9px}
+.bokola-admin-metrics{margin-bottom:16px}
+.bokola-admin-panel{padding-bottom:0}
+.bokola-admin-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+.bokola-admin-toolbar h2{margin:5px 0 0;color:#334159;font:700 16px "Manrope",sans-serif}
+.bokola-admin-toolbar>span{color:#8791a1;font-size:9px}
+.bokola-admin-filters{display:grid;grid-template-columns:minmax(220px,1fr) auto auto;gap:9px;margin-bottom:14px}
+.bokola-admin-filters label{display:flex;align-items:center;gap:8px;padding:0 11px;border:1px solid #dde2e9;border-radius:8px;background:#fff}
+.bokola-admin-filters label svg{color:#8d96a5}
+.bokola-admin-filters input,.bokola-admin-filters select{height:40px;border:0;outline:none;color:#46546c;background:#fff;font:500 9px "DM Sans",sans-serif}
+.bokola-admin-filters input{width:100%}
+.bokola-admin-filters select{padding:0 10px;border:1px solid #dde2e9;border-radius:8px}
+.bokola-table-actions{display:flex;gap:6px}
+.bokola-table-actions button{width:31px;height:31px;display:grid;place-items:center;border:1px solid #e3e7ed;border-radius:7px;color:#65738a;background:#fff;cursor:pointer}
+.bokola-table-actions button:hover{color:#263d61;background:#f7f8fa}
+.bokola-detail-modal{width:min(100%,720px)}
+.bokola-detail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.bokola-detail>div{display:grid;gap:5px;padding:13px;border:1px solid #e5e8ed;border-radius:10px;background:#fafbfc}
+.bokola-detail__wide{grid-column:1/-1}
+.bokola-detail p{margin:0;color:#69758a;font-size:10px;line-height:1.65;white-space:pre-line}
+.status-badge--verified{color:#287149;background:#eaf7ef}
+@media(max-width:760px){
+  .bokola-hero__inner,.bokola-layout{grid-template-columns:1fr}
+  .bokola-hero__card{max-width:none}
+  .bokola-aside{position:static}
+  .bokola-field-grid--three{grid-template-columns:1fr 1fr}
+  .bokola-review{grid-template-columns:1fr}
+  .bokola-contact__inner{align-items:flex-start;flex-direction:column}
+  .bokola-contact__inner>div:last-child{justify-content:flex-start}
+  .bokola-admin-filters{grid-template-columns:1fr 1fr}
+  .bokola-admin-filters label{grid-column:1/-1}
+}
+@media(max-width:620px){
+  .bokola-header .public-nav{display:none}
+  .bokola-hero{padding:55px 0}
+  .bokola-hero h1{font-size:42px}
+  .bokola-hero__proof{display:grid}
+  .bokola-content{padding:45px 0}
+  .bokola-form-card{padding:22px 17px}
+  .bokola-field-grid--two,.bokola-field-grid--three{grid-template-columns:1fr}
+  .bokola-form-card__heading{align-items:flex-start;flex-direction:column}
+  .bokola-form-actions{align-items:stretch;flex-direction:column-reverse}
+  .bokola-button{width:100%}
+  .bokola-detail{grid-template-columns:1fr}
+  .bokola-detail__wide{grid-column:auto}
+  .bokola-admin-filters{grid-template-columns:1fr}
+  .bokola-admin-filters label{grid-column:auto}
+}

@@ -106,6 +106,7 @@ function createLimiter(windowMs, limit, message) {
 const loginLimiter = createLimiter(15 * 60 * 1000, 8, "Trop de tentatives. Veuillez réessayer plus tard.");
 const requestLimiter = createLimiter(60 * 60 * 1000, 5, "Trop de demandes. Veuillez réessayer plus tard.");
 const enrollmentLimiter = createLimiter(60 * 60 * 1000, 8, "Trop de demandes de préinscription. Veuillez réessayer plus tard.");
+const bokolaLimiter = createLimiter(60 * 60 * 1000, 8, "Trop d’inscriptions Bokola Business. Veuillez réessayer plus tard.");
 const callApplicationLimiter = createLimiter(60 * 60 * 1000, 5, "Trop de candidatures envoyées. Veuillez réessayer plus tard.");
 const communityCommentLimiter = createLimiter(60 * 60 * 1000, 10, "Trop de commentaires envoyés. Veuillez réessayer plus tard.");
 const resetLimiter = createLimiter(15 * 60 * 1000, 8, "Trop de tentatives. Veuillez réessayer plus tard.");
@@ -561,6 +562,33 @@ const publicEnrollmentSchema = z.object({
   website: z.string().max(0).optional().default(""),
 });
 
+const bokolaActivityCategories = ["alimentation", "vetements", "informatique", "beaute", "papeterie", "artisanat", "services", "autre"];
+const bokolaAcademicLevels = ["licence1", "licence2", "licence3", "master1", "master2", "autre"];
+const bokolaStatuses = ["pending", "verified", "archived"];
+const bokolaPublicSchema = z.object({
+  nom: z.string().trim().min(2).max(100),
+  postnom: z.string().trim().min(2).max(100),
+  prenom: z.string().trim().min(2).max(100),
+  matricule: z.string().trim().min(3).max(40).transform((value) => value.toUpperCase()),
+  academicLevel: z.enum(bokolaAcademicLevels),
+  promotion: z.string().trim().min(2).max(80),
+  email: z.union([z.literal(""), normalizedEmailSchema]).default(""),
+  phone: z.string().trim().min(6).max(40),
+  whatsappPhone: z.string().trim().max(40).default(""),
+  businessName: z.string().trim().min(2).max(120),
+  activityCategory: z.enum(bokolaActivityCategories),
+  activityDescription: z.string().trim().min(15).max(1000),
+  productsServices: z.string().trim().min(3).max(1000),
+  locationOnCampus: z.string().trim().min(2).max(160),
+  operatingDays: z.string().trim().min(2).max(120),
+  startYear: z.number().int().min(2000).max(new Date().getFullYear()),
+  consent: z.literal(true),
+  website: z.string().max(0).optional().default(""),
+});
+const bokolaStatusSchema = z.object({
+  status: z.enum(bokolaStatuses),
+});
+
 const formationSchema = z.object({
   code: z.string().trim().min(2).max(30).transform((value) => value.toUpperCase()),
   title: z.string().trim().min(3).max(160),
@@ -977,6 +1005,8 @@ const serviceReaders = requireRoles("ministre", "vice_ministre", "dircab", "secr
 const serviceManagers = requireRoles("ministre", "vice_ministre", "dircab", "secretaire", "charge_formation", "communication");
 const communityReaders = requireRoles("ministre", "vice_ministre", "dircab", "secretaire", "communication");
 const communityManagers = requireRoles("ministre", "vice_ministre", "dircab", "secretaire", "communication");
+const bokolaReaders = requireRoles("ministre", "vice_ministre", "dircab", "responsable_technique");
+const bokolaManagers = requireRoles("ministre", "vice_ministre", "dircab");
 
 app.get("/api/admin/users", requireAuth, accessReaders, async (request, response) => {
   const status = request.query.status;
@@ -2572,6 +2602,107 @@ app.post("/api/public/enrollments", enrollmentLimiter, async (request, response)
     whatsappNotificationErrorCode,
     whatsappMissingConfiguration,
   });
+});
+
+app.post("/api/public/bokola-business", bokolaLimiter, async (request, response) => {
+  const input = assertValid(bokolaPublicSchema, request.body);
+  if (input.website) throw new HttpError(400, "Impossible de traiter cette inscription.", "INVALID_SUBMISSION");
+
+  const id = randomUUID();
+  const reference = `BOK-${new Date().getFullYear()}-${id.slice(0, 8).toUpperCase()}`;
+  const createdAt = new Date().toISOString();
+  const createRegistration = db.transaction(async () => {
+    const existing = await db.prepare(`
+      SELECT id FROM bokola_business_registrations WHERE matricule = ?
+    `).get(input.matricule);
+    if (existing) {
+      throw new HttpError(409, "Cette matricule est déjà enregistrée dans Bokola Business.", "BOKOLA_REGISTRATION_EXISTS");
+    }
+    await db.prepare(`
+      INSERT INTO bokola_business_registrations
+        (id, reference, nom, postnom, prenom, matricule, academic_level, promotion,
+         email, phone, whatsapp_phone, business_name, activity_category,
+         activity_description, products_services, location_on_campus,
+         operating_days, start_year, privacy_consent_at, created_at, updated_at)
+      VALUES
+        (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      id,
+      reference,
+      input.nom,
+      input.postnom,
+      input.prenom,
+      input.matricule,
+      input.academicLevel,
+      input.promotion,
+      input.email,
+      input.phone,
+      input.whatsappPhone,
+      input.businessName,
+      input.activityCategory,
+      input.activityDescription,
+      input.productsServices,
+      input.locationOnCampus,
+      input.operatingDays,
+      input.startYear,
+      createdAt,
+      createdAt,
+      createdAt,
+    );
+    await recordAudit(null, "bokola.registration_created", "bokola_business_registration", id, {
+      reference,
+      activityCategory: input.activityCategory,
+    });
+  });
+  try {
+    await createRegistration();
+  } catch (error) {
+    if (error.code === "DATABASE_CONSTRAINT_UNIQUE") {
+      throw new HttpError(409, "Cette matricule est déjà enregistrée dans Bokola Business.", "BOKOLA_REGISTRATION_EXISTS");
+    }
+    throw error;
+  }
+  response.status(201).json({
+    reference,
+    message: "Votre activité a été enregistrée dans Bokola Business. La fiche sera vérifiée par l’équipe de la faculté.",
+  });
+});
+
+app.get("/api/bokola-business", requireAuth, bokolaReaders, async (_request, response) => {
+  const registrations = await db.prepare(`
+    SELECT b.*, verifier.prenom || ' ' || verifier.nom AS verified_by_name
+    FROM bokola_business_registrations b
+    LEFT JOIN administrative_users verifier ON verifier.id = b.verified_by
+    ORDER BY CASE b.status WHEN 'pending' THEN 0 WHEN 'verified' THEN 1 ELSE 2 END, b.created_at DESC
+  `).all();
+  response.set("Cache-Control", "no-store");
+  response.json({ registrations });
+});
+
+app.patch("/api/bokola-business/:id/status", requireAuth, bokolaManagers, async (request, response) => {
+  const { status } = assertValid(bokolaStatusSchema, request.body);
+  const current = await db.prepare(`
+    SELECT id, status FROM bokola_business_registrations WHERE id = ?
+  `).get(request.params.id);
+  if (!current) throw new HttpError(404, "Inscription Bokola Business introuvable.", "BOKOLA_REGISTRATION_NOT_FOUND");
+  if (current.status === status) {
+    return response.json({ message: "Le statut est déjà à jour.", status });
+  }
+
+  const now = new Date().toISOString();
+  await db.prepare(`
+    UPDATE bokola_business_registrations
+    SET status = ?,
+        verified_by = CASE WHEN ? = 'verified' THEN ? ELSE verified_by END,
+        verified_at = CASE WHEN ? = 'verified' THEN ? ELSE verified_at END,
+        updated_at = ?
+    WHERE id = ?
+  `).run(status, status, request.user.id, status, now, now, request.params.id);
+  await recordAudit(request.user.id, "bokola.status_changed", "bokola_business_registration", request.params.id, {
+    from: current.status,
+    to: status,
+  });
+  response.json({ message: "Le statut Bokola Business a été actualisé.", status });
 });
 
 app.post("/api/formations", requireAuth, trainingManagers, async (request, response) => {

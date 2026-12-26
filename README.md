@@ -96,6 +96,12 @@ La page `/admin/news` permet de préparer des communiqués, décisions, événem
 
 Les publications peuvent joindre jusqu’à 10 photos ou vidéos. Les formats acceptés sont JPG, PNG, WebP, GIF, MP4, WebM et MOV, avec une taille maximale de 100 Mo par fichier. Les médias sont envoyés directement vers le stockage Supabase sécurisé, puis affichés dans une galerie professionnelle sur le portail public. Les annonces peuvent être mises à la une depuis l’interface administrative ; les actualités archivées restent dans l’historique interne et quittent automatiquement la diffusion publique.
 
+## Bokola Business
+
+La sous-plateforme `/bokola-business` recense les étudiants de la faculté qui exercent une activité commerciale. Le formulaire collecte l’identité académique, les coordonnées nécessaires, le commerce, la catégorie, les produits ou services, le lieu, les horaires et l’année de début. Une matricule ne peut être enregistrée qu’une seule fois.
+
+Les rôles du Ministre, de la Vice-ministre et du Directeur de cabinet peuvent vérifier ou archiver les fiches depuis `/admin/bokola-business`. Le Responsable technique dispose d’un accès en lecture. Les données restent privées à l’administration et sont protégées par le consentement explicite du participant.
+
 ## Documents officiels
 
 La page `/admin/documents` centralise les lois, décrets, arrêtés, décisions, rapports, guides et communiqués de presse. Les documents passent par brouillon, validation et publication réservée au Ministre ou à la Vice-ministre. Le portail public `/documents` propose la recherche, le filtrage par type et une page détaillée pour chaque texte publié.
@@ -168,6 +174,7 @@ Les migrations SQL du dossier `supabase/migrations/` doivent être appliquées d
 - `/` — présentation publique du programme et de l’équipe.
 - `/inscription` — choix du module et préinscription aux formations.
 - `/equipe-dirigeante` — présentation du ministre et de la vice-ministre de l’Entrepreneuriat.
+- `/bokola-business` — sous-plateforme de recensement des commerces étudiants.
 - `/appels` et `/appels/:reference` — appels publics validés et formulaire de candidature.
 - `/actualites` et `/actualites/:slug` — actualités institutionnelles validées.
 - `/documents` et `/documents/:slug` — documents officiels validés.

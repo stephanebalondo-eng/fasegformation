@@ -16,6 +16,7 @@ import {
   MessagesSquare,
   Settings2,
   Shield,
+  Store,
   UserRound,
   X,
   type LucideIcon,
@@ -24,7 +25,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { getApiErrorMessage } from "../hooks/useResource";
-import { ACCESS_READ_ROLES, CALL_READ_ROLES, COMMUNITY_READ_ROLES, DOCUMENT_READ_ROLES, FINANCE_ROLES, NEWS_READ_ROLES, PARTNER_READ_ROLES, PEDAGOGICAL_ROLES, SERVICE_READ_ROLES, SETTINGS_ROLES, hasRole, roleLabel } from "../lib/roles";
+import { ACCESS_READ_ROLES, BOKOLA_READ_ROLES, CALL_READ_ROLES, COMMUNITY_READ_ROLES, DOCUMENT_READ_ROLES, FINANCE_ROLES, NEWS_READ_ROLES, PARTNER_READ_ROLES, PEDAGOGICAL_ROLES, SERVICE_READ_ROLES, SETTINGS_ROLES, hasRole, roleLabel } from "../lib/roles";
 import { InlineNotice } from "./PortalUI";
 import UserAvatar from "./UserAvatar";
 
@@ -49,6 +50,7 @@ const navigationGroups: { label: string; items: NavigationItem[] }[] = [
       { to: "/admin/documents", label: "Documents officiels", mobileLabel: "Documents", icon: FileStack, roles: [...DOCUMENT_READ_ROLES] },
       { to: "/admin/services", label: "Services & démarches", mobileLabel: "Services", icon: Landmark, roles: [...SERVICE_READ_ROLES] },
       { to: "/admin/community", label: "Fil communautaire", mobileLabel: "Communauté", icon: MessagesSquare, roles: [...COMMUNITY_READ_ROLES] },
+      { to: "/admin/bokola-business", label: "Bokola Business", mobileLabel: "Bokola", icon: Store, roles: [...BOKOLA_READ_ROLES] },
       { to: "/admin/reports", label: "Rapports", mobileLabel: "Rapports", icon: ChartNoAxesCombined, roles: [] },
     ],
   },
@@ -79,6 +81,7 @@ const headings: Record<string, { eyebrow: string; title: string }> = {
   "/admin/documents": { eyebrow: "Référentiel institutionnel", title: "Documents officiels" },
   "/admin/services": { eyebrow: "Accès aux démarches", title: "Services & démarches" },
   "/admin/community": { eyebrow: "Communication directe", title: "Fil communautaire" },
+  "/admin/bokola-business": { eyebrow: "Recensement entrepreneurial", title: "Bokola Business" },
   "/admin/access": { eyebrow: "Administration", title: "Accès & équipe" },
   "/admin/formations": { eyebrow: "Pédagogie", title: "Formations" },
   "/admin/finances": { eyebrow: "Gestion", title: "Finances" },

@@ -4,7 +4,7 @@ import { GuestLayout, ProtectedLayout, RequireRole } from "./auth/AuthContext";
 import PortalShell from "./components/PortalShell";
 import PwaInstallPrompt from "./components/PwaInstallPrompt";
 import PublicMobileNavigation from "./components/PublicMobileNavigation";
-import { ACCESS_READ_ROLES, ACTIVITY_READ_ROLES, CALL_READ_ROLES, COMMUNITY_READ_ROLES, DOCUMENT_READ_ROLES, FINANCE_ROLES, INITIATIVE_READ_ROLES, NEWS_READ_ROLES, PARTNER_READ_ROLES, PEDAGOGICAL_ROLES, SERVICE_READ_ROLES, SETTINGS_ROLES } from "./lib/roles";
+import { ACCESS_READ_ROLES, ACTIVITY_READ_ROLES, BOKOLA_READ_ROLES, CALL_READ_ROLES, COMMUNITY_READ_ROLES, DOCUMENT_READ_ROLES, FINANCE_ROLES, INITIATIVE_READ_ROLES, NEWS_READ_ROLES, PARTNER_READ_ROLES, PEDAGOGICAL_ROLES, SERVICE_READ_ROLES, SETTINGS_ROLES } from "./lib/roles";
 
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const PublicTrainingPage = lazy(() => import("./pages/PublicTrainingPage"));
@@ -34,6 +34,8 @@ const PublicNewsPage = lazy(() => import("./pages/PublicNewsPage"));
 const PublicDocumentsPage = lazy(() => import("./pages/PublicDocumentsPage"));
 const PublicServicesPage = lazy(() => import("./pages/PublicServicesPage"));
 const PublicCommunityPage = lazy(() => import("./pages/PublicCommunityPage"));
+const PublicBokolaPage = lazy(() => import("./pages/PublicBokolaPage"));
+const BokolaBusinessPage = lazy(() => import("./pages/BokolaBusinessPage"));
 const PublicNewsDetailPage = lazy(() =>
   import("./pages/PublicNewsPage").then((module) => ({ default: module.PublicNewsDetailPage })),
 );
@@ -75,6 +77,7 @@ export default function App() {
             <Route path="/services" element={<PublicServicesPage />} />
             <Route path="/services/:slug" element={<PublicServiceDetailPage />} />
             <Route path="/communauté" element={<PublicCommunityPage />} />
+            <Route path="/bokola-business" element={<PublicBokolaPage />} />
           </Route>
           <Route path="/login" element={<GuestLayout><LoginPage /></GuestLayout>} />
           <Route path="/register" element={<GuestLayout><RegisterPage /></GuestLayout>} />
@@ -92,6 +95,7 @@ export default function App() {
               <Route path="/admin/documents" element={<RequireRole roles={[...DOCUMENT_READ_ROLES]}><DocumentsPage /></RequireRole>} />
               <Route path="/admin/services" element={<RequireRole roles={[...SERVICE_READ_ROLES]}><ServicesPage /></RequireRole>} />
               <Route path="/admin/community" element={<RequireRole roles={[...COMMUNITY_READ_ROLES]}><CommunityPage /></RequireRole>} />
+              <Route path="/admin/bokola-business" element={<RequireRole roles={[...BOKOLA_READ_ROLES]}><BokolaBusinessPage /></RequireRole>} />
               <Route path="/admin/access" element={<RequireRole roles={[...ACCESS_READ_ROLES]}><AccessPage /></RequireRole>} />
               <Route path="/admin/formations" element={<RequireRole roles={[...PEDAGOGICAL_ROLES]}><FormationsPage /></RequireRole>} />
               <Route path="/admin/finances" element={<RequireRole roles={[...FINANCE_ROLES]}><FinancesPage /></RequireRole>} />

@@ -96,6 +96,7 @@ export default function PublicTrainingPage() {
               <a href="#programme">Programme</a>
               <a href="#modalites">Modalités</a>
               <Link to="/equipe-dirigeante">Notre équipe</Link>
+              <Link to="/bokola-business">Bokola Business</Link>
               <Link to="/appels">Appels</Link>
             </div>
             <div className="public-nav__actions">
@@ -160,6 +161,7 @@ export default function PublicTrainingPage() {
                 Commencer ma préinscription <ArrowRight size={17} />
               </Link>
               <a className="public-text-link" href="#programme">Découvrir le programme <ArrowDown size={15} /></a>
+              <Link className="public-text-link" to="/bokola-business">Inscrire mon commerce <ArrowRight size={15} /></Link>
             </motion.div>
             <motion.div
               className="public-hero__proof"

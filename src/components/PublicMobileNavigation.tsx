@@ -1,4 +1,4 @@
-import { ArrowUpRight, ClipboardCheck, FileStack, FileText, Home, Landmark, Menu, Newspaper, MessagesSquare, Shield, UsersRound, X } from "lucide-react";
+import { ArrowUpRight, ClipboardCheck, FileStack, FileText, Home, Landmark, Menu, Newspaper, MessagesSquare, Shield, Store, UsersRound, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
@@ -21,6 +21,12 @@ export default function PublicMobileNavigation() {
       label: "Notre équipe",
       icon: UsersRound,
       active: location.pathname === "/equipe-dirigeante",
+    },
+    {
+      to: "/bokola-business",
+      label: "Bokola Business",
+      icon: Store,
+      active: location.pathname === "/bokola-business",
     },
     {
       to: "/actualites",
