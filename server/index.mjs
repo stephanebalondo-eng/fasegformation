@@ -30,8 +30,6 @@ import {
   sessionDurationSeconds,
 } from "./security.mjs";
 
-await db.connect();
-
 const app = express();
 const isProduction = process.env.NODE_ENV === "production";
 const configuredAppOrigin = process.env.APP_ORIGIN || process.env.RENDER_EXTERNAL_URL;
@@ -236,28 +234,34 @@ const publicProgramModules = [
   { category: "Programmation & données", items: ["Algorithmique", "Programmation web", "VB.Net", "Bases de données"] },
 ];
 
-if (!await db.prepare("SELECT id FROM formations WHERE code = ?").get(publicProgramCode)) {
-  await db.prepare(`
-    INSERT INTO formations
-      (id, code, title, description, capacity, fee_cents, registration_fee_cents, currency, duration_text, schedule_text, location, delivery_mode, modules_json, status)
-    VALUES (?, ?, ?, ?, 0, ?, ?, 'CDF', ?, ?, 'UNIKIN', 'in_person', ?, 'published')
-  `).run(
-    randomUUID(),
-    publicProgramCode,
-    "Série de formations en informatique",
-    "Ne subissez plus le numérique, maîtrisez-le. Une formation ouverte à tous pour développer des compétences concrètes en bureautique, programmation et gestion des données.",
-    500000,
-    500000,
-    "Durée communiquée après la préinscription.",
-    "Calendrier communiqué après la préinscription.",
-    JSON.stringify(publicProgramModules),
-  );
+async function ensurePublicProgram() {
+  if (!await db.prepare("SELECT id FROM formations WHERE code = ?").get(publicProgramCode)) {
+    await db.prepare(`
+      INSERT INTO formations
+        (id, code, title, description, capacity, fee_cents, registration_fee_cents, currency, duration_text, schedule_text, location, delivery_mode, modules_json, status)
+      VALUES (?, ?, ?, ?, 0, ?, ?, 'CDF', ?, ?, 'UNIKIN', 'in_person', ?, 'published')
+    `).run(
+      randomUUID(),
+      publicProgramCode,
+      "Série de formations en informatique",
+      "Ne subissez plus le numérique, maîtrisez-le. Une formation ouverte à tous pour développer des compétences concrètes en bureautique, programmation et gestion des données.",
+      500000,
+      500000,
+      "Durée communiquée après la préinscription.",
+      "Calendrier communiqué après la préinscription.",
+      JSON.stringify(publicProgramModules),
+    );
+  }
 }
 
 function csrfToken(response) {
   const token = createOpaqueToken();
   response.cookie(csrfCookieName, token, cookieOptions(12 * 60 * 60 * 1000, false));
   return token;
+}
+
+function setPublicCache(response, seconds = 60) {
+  response.set("Cache-Control", `public, s-maxage=${seconds}, stale-while-revalidate=${seconds * 5}`);
 }
 
 const normalizedEmailSchema = z.string().trim().max(254).pipe(z.email()).transform((email) => email.toLowerCase());
@@ -575,8 +579,18 @@ const createUserSchema = z.object({
 });
 
 app.get("/api/health", async (_request, response) => {
-  await db.prepare("SELECT 1").get();
-  response.json({ status: "ok", database: "supabase" });
+  try {
+    await db.prepare("SELECT 1").get();
+    response.json({ status: "ok", database: "supabase" });
+  } catch (error) {
+    console.error("Database health check failed", error instanceof Error ? error.message : "Unknown error");
+    response.status(503).json({
+      status: "degraded",
+      database: "unavailable",
+      error: "La base de données est momentanément indisponible.",
+      code: "DATABASE_UNAVAILABLE",
+    });
+  }
 });
 
 app.get("/api/auth/csrf", (_request, response) => {
@@ -1817,7 +1831,7 @@ app.get("/api/public/news", async (_request, response) => {
       AND (published_at AT TIME ZONE 'Africa/Kinshasa')::date <= ?::date
     ORDER BY is_featured DESC, published_at DESC
   `).all(today);
-  response.set("Cache-Control", "no-store");
+  setPublicCache(response);
   response.json({ news });
 });
 
@@ -1831,7 +1845,7 @@ app.get("/api/public/news/:slug", async (request, response) => {
       AND (published_at AT TIME ZONE 'Africa/Kinshasa')::date <= ?::date
   `).get(request.params.slug, today);
   if (!news) throw new HttpError(404, "Cette actualité n’est pas disponible.", "NEWS_UNAVAILABLE");
-  response.set("Cache-Control", "no-store");
+  setPublicCache(response);
   response.json({ news });
 });
 
@@ -1990,7 +2004,7 @@ app.get("/api/public/documents", async (_request, response) => {
       COALESCE(effective_date, (published_at AT TIME ZONE 'Africa/Kinshasa')::date) DESC,
       published_at DESC
   `).all();
-  response.set("Cache-Control", "no-store");
+  setPublicCache(response);
   response.json({ documents });
 });
 
@@ -2002,7 +2016,7 @@ app.get("/api/public/documents/:slug", async (request, response) => {
     WHERE slug = ? COLLATE NOCASE AND status = 'published'
   `).get(request.params.slug);
   if (!document) throw new HttpError(404, "Ce document officiel n’est pas disponible.", "DOCUMENT_UNAVAILABLE");
-  response.set("Cache-Control", "no-store");
+  setPublicCache(response);
   response.json({ document });
 });
 
@@ -2142,7 +2156,7 @@ app.get("/api/public/services", async (_request, response) => {
     WHERE status = 'published'
     ORDER BY is_featured DESC, title COLLATE NOCASE
   `).all();
-  response.set("Cache-Control", "no-store");
+  setPublicCache(response);
   response.json({ services });
 });
 
@@ -2154,7 +2168,7 @@ app.get("/api/public/services/:slug", async (request, response) => {
     WHERE slug = ? COLLATE NOCASE AND status = 'published'
   `).get(request.params.slug);
   if (!service) throw new HttpError(404, "Ce service n’est pas disponible.", "SERVICE_UNAVAILABLE");
-  response.set("Cache-Control", "no-store");
+  setPublicCache(response);
   response.json({ service });
 });
 
@@ -2291,7 +2305,8 @@ app.get("/api/public/community", async (request, response) => {
       commentsByPost.get(comment.post_id).push(comment);
     });
   }
-  response.set("Cache-Control", "no-store");
+  response.set("Cache-Control", "private, max-age=30");
+  response.set("Vary", "Cookie");
   response.json({ posts: posts.map((post) => ({ ...post, comments: commentsByPost.get(post.id) || [] })) });
 });
 
@@ -2335,7 +2350,7 @@ app.get("/api/public/formations", async (_request, response) => {
     WHERE f.status = 'published'
     ORDER BY f.starts_on IS NULL, f.starts_on ASC, f.created_at DESC
   `).all();
-  response.set("Cache-Control", "no-store");
+  setPublicCache(response, 30);
   response.json({
     formations: formations.map(({ modules_json, ...formation }) => ({
       ...formation,
@@ -2775,6 +2790,22 @@ app.use((error, _request, response, _next) => {
   });
 });
 
+let databaseInitializationTimer;
+
+async function initializeDatabase() {
+  try {
+    await db.connect();
+    await ensurePublicProgram();
+    console.log("PostgreSQL ready");
+  } catch (error) {
+    console.error("Database initialization failed", error instanceof Error ? error.message : "Unknown error");
+    databaseInitializationTimer = setTimeout(() => {
+      void initializeDatabase();
+    }, 10_000);
+  }
+}
+
 app.listen(port, isProduction ? "0.0.0.0" : "127.0.0.1", () => {
   console.log(`FASEG API listening on http://127.0.0.1:${port}`);
+  void initializeDatabase();
 });

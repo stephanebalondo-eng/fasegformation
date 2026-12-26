@@ -41,7 +41,13 @@ function nonJsonApiError(response: Response, fallback: string) {
 async function getCsrfToken() {
   if (csrfToken) return csrfToken;
   if (!csrfRequest) {
-    csrfRequest = fetch("/api/auth/csrf", { credentials: "same-origin", cache: "no-store" })
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 10_000);
+    csrfRequest = fetch("/api/auth/csrf", {
+      credentials: "same-origin",
+      cache: "no-store",
+      signal: controller.signal,
+    })
       .then(async (response) => {
         if (!response.ok) throw nonJsonApiError(response, "Impossible d’établir une connexion sécurisée au serveur.");
         if (!(response.headers.get("content-type") || "").includes("application/json")) {
@@ -54,7 +60,19 @@ async function getCsrfToken() {
         csrfToken = result.csrfToken;
         return result.csrfToken;
       })
-      .finally(() => { csrfRequest = null; });
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) {
+          throw new ApiError("Le serveur met trop de temps à répondre. Veuillez réessayer dans un instant.", 504, "API_TIMEOUT");
+        }
+        if (cause instanceof TypeError) {
+          throw new ApiError("Le serveur est momentanément inaccessible. Vérifiez votre connexion puis réessayez.", 0, "API_UNAVAILABLE");
+        }
+        throw cause;
+      })
+      .finally(() => {
+        window.clearTimeout(timeout);
+        csrfRequest = null;
+      });
   }
   return csrfRequest;
 }
@@ -67,28 +85,44 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     headers.set("X-CSRF-Token", await getCsrfToken());
   }
 
-  let response: Response;
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 10_000);
   try {
-    response = await fetch(path, { ...options, method, headers, credentials: "same-origin", cache: "no-store" });
-  } catch {
-    throw new ApiError("Le serveur est momentanément inaccessible. Vérifiez que le service API est démarré.", 0, "API_UNAVAILABLE");
-  }
+    const response = await fetch(path, {
+      ...options,
+      method,
+      headers,
+      credentials: "same-origin",
+      cache: "no-store",
+      signal: options.signal || controller.signal,
+    });
 
-  if (response.status === 204) return undefined as T;
-  const contentType = response.headers.get("content-type") || "";
-  if (!contentType.includes("application/json")) {
-    if (response.ok) {
-      throw new ApiError("Le serveur a renvoyé une réponse invalide. Veuillez réessayer.", response.status, "INVALID_RESPONSE");
+    if (response.status === 204) return undefined as T;
+    const contentType = response.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) {
+      if (response.ok) {
+        throw new ApiError("Le serveur a renvoyé une réponse invalide. Veuillez réessayer.", response.status, "INVALID_RESPONSE");
+      }
+      throw nonJsonApiError(response, "La demande n’a pas pu aboutir. Veuillez vérifier vos informations et réessayer.");
     }
-    throw nonJsonApiError(response, "La demande n’a pas pu aboutir. Veuillez vérifier vos informations et réessayer.");
-  }
 
-  const data = await response.json() as { error?: string; code?: string } & T;
-  if (!response.ok) {
-    if (response.status === 403 && data.code === "CSRF_FAILED") csrfToken = null;
-    throw new ApiError(data.error || "La demande n’a pas pu aboutir.", response.status, data.code || "REQUEST_FAILED");
+    const data = await response.json() as { error?: string; code?: string } & T;
+    if (!response.ok) {
+      if (response.status === 403 && data.code === "CSRF_FAILED") csrfToken = null;
+      throw new ApiError(data.error || "La demande n’a pas pu aboutir.", response.status, data.code || "REQUEST_FAILED");
+    }
+    return data;
+  } catch (cause) {
+    if (controller.signal.aborted) {
+      throw new ApiError("Le serveur met trop de temps à répondre. Veuillez réessayer dans un instant.", 504, "API_TIMEOUT");
+    }
+    if (cause instanceof TypeError) {
+      throw new ApiError("Le serveur est momentanément inaccessible. Vérifiez votre connexion puis réessayez.", 0, "API_UNAVAILABLE");
+    }
+    throw cause;
+  } finally {
+    window.clearTimeout(timeout);
   }
-  return data;
 }
 
 async function downloadFile(path: string, defaultFilename: string, failureMessage: string) {

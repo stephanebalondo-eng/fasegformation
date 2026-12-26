@@ -17,8 +17,16 @@ const pool = new Pool({
   connectionString,
   ssl: { ca: supabaseCa, rejectUnauthorized: true },
   max: Number(process.env.DATABASE_POOL_SIZE || 10),
-  connectionTimeoutMillis: 10_000,
+  connectionTimeoutMillis: 5_000,
   idleTimeoutMillis: 30_000,
+  keepAlive: true,
+  keepAliveInitialDelayMillis: 10_000,
+  query_timeout: 8_000,
+  statement_timeout: 8_000,
+});
+
+pool.on("error", (error) => {
+  console.error("Unexpected PostgreSQL pool error", error instanceof Error ? error.message : "Unknown error");
 });
 const transactionClient = new AsyncLocalStorage();
 
