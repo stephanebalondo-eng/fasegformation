@@ -266,8 +266,8 @@ export default function LeadershipPage() {
               <div className="leadership-vice-card__bio">
                 <span className="public-overline">PRÉSENTATION</span>
                 <p>Ntuangia Nshisha Grace est en troisième année de Licence (L3) en Économie à la Faculté des Sciences Économiques et de Gestion (FASEG) de l’Université de Kinshasa.</p>
-                <p>En qualité de Vice-ministre de l’Entrepreneuriat au sein de la Délégation facultaire de la FASEG, elle participe à la dynamique institutionnelle de promotion de l’entrepreneuriat, de la formation et de l’innovation au sein de la communauté universitaire.</p>
-                <p>Dans le cadre de ses responsabilités, elle contribue à accompagner les initiatives du Ministère de l’Entrepreneuriat et à soutenir les actions visant à encourager l’esprit entrepreneurial auprès des étudiants.</p>
+                <p>En qualité de Vice-ministre de l’Entrepreneuriat au sein de la Délégation facultaire de la FASEG, il participe à la dynamique institutionnelle de promotion de l’entrepreneuriat, de la formation et de l’innovation au sein de la communauté universitaire.</p>
+                <p>Dans le cadre de ses responsabilités, il contribue à accompagner les initiatives du Ministère de l’Entrepreneuriat et à soutenir les actions visant à encourager l’esprit entrepreneurial auprès des étudiants.</p>
               </div>
               <div className="leadership-vice-card__vision">
                 <span className="leadership-vice-card__vision-icon"><Compass size={17} /></span>
