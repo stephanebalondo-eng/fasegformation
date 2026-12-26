@@ -34,7 +34,7 @@ export default function ReportsPage() {
     setNotice(null);
     try {
       await downloadReport(report);
-      setNotice("Votre export a été généré à partir des données enregistrées.");
+      setNotice("Votre export est prêt à partir des données enregistrées.");
     } catch (cause) {
       setError(getApiErrorMessage(cause));
     } finally {

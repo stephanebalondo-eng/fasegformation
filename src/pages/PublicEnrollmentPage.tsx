@@ -322,7 +322,7 @@ export default function PublicEnrollmentPage() {
                   </button>
                 ) : (
                   <div className="public-confirmation__notice public-confirmation__notice--warning" role="status">
-                    Votre demande est enregistrée, mais le PDF de confirmation n’a pas pu être généré. Ne renvoyez pas le formulaire ; contactez l’équipe avec votre référence.
+                    Votre demande est enregistrée, mais le PDF de confirmation n’a pas pu être préparé. Ne renvoyez pas le formulaire ; contactez l’équipe avec votre référence.
                   </div>
                 )}
                 {pdfDownloadError && <div className="public-confirmation__notice public-confirmation__notice--warning" role="status">{pdfDownloadError}</div>}

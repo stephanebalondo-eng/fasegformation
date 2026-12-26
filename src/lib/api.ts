@@ -155,7 +155,7 @@ export async function downloadExecutiveReport() {
   await downloadFile(
     "/api/reports/executive.pdf",
     "rapport-executif-faseg.pdf",
-    "Le rapport PDF n’a pas pu être généré.",
+    "Le rapport PDF n’a pas pu être préparé.",
   );
 }
 

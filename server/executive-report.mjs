@@ -464,7 +464,7 @@ export function createEnrollmentConfirmationPdf(enrollment) {
 
       document.moveTo(42, 817).lineTo(pageWidth - 42, 817).lineWidth(0.7).strokeColor(colors.line).stroke();
       document.font("Helvetica").fontSize(6.2).fillColor(colors.muted)
-        .text("Document généré automatiquement · blocs de signature non signés électroniquement · conservez votre référence.", 42, 825, { width: 511 });
+        .text("Document préparé par l’équipe FASEG · blocs de signature non signés électroniquement · conservez votre référence.", 42, 825, { width: 511 });
 
       document.end();
     } catch (error) {

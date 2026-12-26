@@ -29,12 +29,6 @@ export default function PublicMobileNavigation() {
       active: location.pathname === "/bokola-business",
     },
     {
-      to: "/actualites",
-      label: "Actualités",
-      icon: Newspaper,
-      active: location.pathname === "/actualites" || location.pathname.startsWith("/actualites/"),
-    },
-    {
       to: "/inscription",
       label: "Inscription",
       icon: ClipboardCheck,
@@ -47,6 +41,12 @@ export default function PublicMobileNavigation() {
       label: "Appels à participation",
       icon: FileText,
       active: location.pathname === "/appels" || location.pathname.startsWith("/appels/"),
+    },
+    {
+      to: "/actualites",
+      label: "Actualités",
+      icon: Newspaper,
+      active: location.pathname === "/actualites" || location.pathname.startsWith("/actualites/"),
     },
     {
       to: "/equipe-dirigeante#equipe",
