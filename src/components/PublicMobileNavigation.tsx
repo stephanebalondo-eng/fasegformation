@@ -1,4 +1,4 @@
-import { ArrowUpRight, BookOpen, ClipboardCheck, FileStack, FileText, Home, Landmark, Menu, Newspaper, MessagesSquare, Shield, UsersRound, X } from "lucide-react";
+import { ArrowUpRight, ClipboardCheck, FileStack, FileText, Home, Landmark, Menu, Newspaper, MessagesSquare, Shield, UsersRound, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
@@ -9,19 +9,18 @@ export default function PublicMobileNavigation() {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
   const isHome = location.pathname === "/";
-  const isProgramme = isHome && location.hash === "#programme";
   const primaryItems = [
     {
       to: "/#accueil",
       label: "Accueil",
       icon: Home,
-      active: isHome && !isProgramme,
+      active: isHome,
     },
     {
-      to: "/#programme",
-      label: "Programme",
-      icon: BookOpen,
-      active: isProgramme,
+      to: "/equipe-dirigeante#equipe",
+      label: "Notre équipe",
+      icon: UsersRound,
+      active: location.pathname === "/equipe-dirigeante",
     },
     {
       to: "/actualites",
