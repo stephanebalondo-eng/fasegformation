@@ -1918,7 +1918,7 @@ app.get("/api/public/news", async (_request, response) => {
       AND (published_at AT TIME ZONE 'Africa/Kinshasa')::date <= ?::date
     ORDER BY is_featured DESC, published_at DESC
   `).all(today);
-  response.set("Cache-Control", "no-store");
+  setPublicCache(response, 30);
   response.json({ news });
 });
 
@@ -1932,7 +1932,7 @@ app.get("/api/public/news/:slug", async (request, response) => {
       AND (published_at AT TIME ZONE 'Africa/Kinshasa')::date <= ?::date
   `).get(request.params.slug, today);
   if (!news) throw new HttpError(404, "Cette actualité n’est pas disponible.", "NEWS_UNAVAILABLE");
-  response.set("Cache-Control", "no-store");
+  setPublicCache(response, 30);
   response.json({ news });
 });
 
