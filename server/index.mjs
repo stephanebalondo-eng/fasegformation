@@ -2542,6 +2542,8 @@ app.post("/api/public/enrollments", enrollmentLimiter, async (request, response)
 
   const notification = await sendEnrollmentNotification(enrollment);
   const whatsappNotificationStatus = notification.status;
+  const whatsappNotificationErrorCode = notification.errorCode || null;
+  const whatsappMissingConfiguration = notification.missing || [];
   try {
     await db.transaction(async () => {
       await db.prepare(`
@@ -2567,6 +2569,8 @@ app.post("/api/public/enrollments", enrollmentLimiter, async (request, response)
     confirmationPdf,
     confirmationPdfStatus,
     whatsappNotificationStatus,
+    whatsappNotificationErrorCode,
+    whatsappMissingConfiguration,
   });
 });
 
