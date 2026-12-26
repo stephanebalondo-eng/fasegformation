@@ -39,14 +39,14 @@ Pour activer l’alerte automatique au compte `+243 821 371 765`, configurez Wha
 
 | Variable | Rôle |
 | --- | --- |
-| `WHATSAPP_ACCESS_TOKEN` | Jeton d’accès Cloud API ; gardez-le secret et configurez-le uniquement dans l’environnement Render. |
+| `WHATSAPP_ACCESS_TOKEN` | Jeton d’accès Cloud API ; gardez-le secret et configurez-le uniquement dans l’environnement Vercel. |
 | `WHATSAPP_PHONE_NUMBER_ID` | Identifiant du numéro expéditeur fourni par Meta. |
 | `WHATSAPP_ADMIN_PHONE` | Destinataire au format international sans `+` ; valeur prévue : `243821371765`. |
 | `WHATSAPP_TEMPLATE_NAME` | Nom d’un modèle Meta approuvé pour les messages initiés par l’entreprise. |
 | `WHATSAPP_TEMPLATE_LANGUAGE` | Langue approuvée du modèle, par exemple `fr` ou `fr_CD`. |
 | `WHATSAPP_GRAPH_API_VERSION` | Version Graph API actuellement prise en charge par votre application Meta, au format `vNN.0`. |
 
-Le modèle doit comporter six paramètres de corps, dans cet ordre : référence, nom, formation, module, adresse e-mail et téléphone. Le service n’envoie rien sans le consentement WhatsApp distinct du participant. Les préinscriptions restent enregistrées si la configuration est absente ou si Meta rejette l’envoi ; la page de confirmation signale alors explicitement que l’alerte n’a pas abouti. Un statut « accepté » signifie que l’API Meta a accepté le message, pas qu’il a été livré ou lu. Les secrets ne doivent jamais être ajoutés au dépôt ; renseignez-les dans les paramètres d’environnement Render.
+Le modèle doit comporter six paramètres de corps, dans cet ordre : référence, nom, formation, module, adresse e-mail et téléphone. L’envoi au compte administrateur est automatique dès qu’une préinscription est enregistrée. Les préinscriptions restent enregistrées si la configuration est absente ou si Meta rejette l’envoi ; la page de confirmation signale alors explicitement que l’alerte n’a pas abouti. Un statut « accepté » signifie que l’API Meta a accepté le message, pas qu’il a été livré ou lu. Les secrets ne doivent jamais être ajoutés au dépôt ; renseignez-les dans les paramètres d’environnement Vercel.
 
 ## Créer le premier compte ministre
 

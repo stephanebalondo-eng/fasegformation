@@ -2,7 +2,7 @@ function readWhatsAppConfiguration() {
   const configuration = {
     accessToken: process.env.WHATSAPP_ACCESS_TOKEN?.trim() || "",
     phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID?.trim() || "",
-    recipient: (process.env.WHATSAPP_ADMIN_PHONE || "").replace(/\D/g, ""),
+    recipient: (process.env.WHATSAPP_ADMIN_PHONE || "243821371765").replace(/\D/g, ""),
     templateName: process.env.WHATSAPP_TEMPLATE_NAME?.trim() || "",
     templateLanguage: process.env.WHATSAPP_TEMPLATE_LANGUAGE?.trim() || "",
     apiVersion: process.env.WHATSAPP_GRAPH_API_VERSION?.trim() || "",
