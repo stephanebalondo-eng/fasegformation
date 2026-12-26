@@ -1155,7 +1155,7 @@ app.patch("/api/activities/:id", requireAuth, activityManagers, async (request, 
 app.patch("/api/activities/:id/status", requireAuth, activityManagers, async (request, response) => {
   const { status } = assertValid(activityStatusSchema, request.body);
   const allowedTransitions = {
-    draft: isLeadership ? ["pending_review", "published"] : ["pending_review"],
+    draft: ["pending_review"],
     pending_review: ["draft", "approved"],
     approved: ["in_progress", "cancelled"],
     in_progress: ["completed", "cancelled"],
@@ -1869,7 +1869,7 @@ app.patch("/api/news/:id/status", requireAuth, newsManagers, async (request, res
     throw new HttpError(403, "Seul le Ministre ou la Vice-ministre peut publier ou archiver une actualité.", "NEWS_APPROVAL_REQUIRED");
   }
   const allowedTransitions = {
-    draft: ["pending_review"],
+    draft: isLeadership ? ["pending_review", "published"] : ["pending_review"],
     pending_review: ["draft", "published"],
     published: ["archived"],
     archived: [],
