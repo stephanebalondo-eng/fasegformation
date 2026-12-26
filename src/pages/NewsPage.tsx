@@ -73,7 +73,10 @@ export default function NewsPage() {
   function actions(item: InstitutionalNews) {
     switch (item.status) {
       case "draft":
-        return canManage ? [{ status: "pending_review" as const, label: "Soumettre pour validation", icon: Send }] : [];
+        return canManage ? [
+          { status: "pending_review" as const, label: "Soumettre pour validation", icon: Send },
+          ...(isLeadership ? [{ status: "published" as const, label: "Publier maintenant", icon: Check }] : []),
+        ] : [];
       case "pending_review":
         return isLeadership ? [
           { status: "published" as const, label: "Publier", icon: Check },
