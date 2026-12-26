@@ -37,6 +37,9 @@ import {
 } from "./security.mjs";
 
 const app = express();
+const executiveReportCacheDurationMs = 30 * 1000;
+let executiveReportCache = null;
+let executiveReportCachePromise = null;
 const isProduction = process.env.NODE_ENV === "production";
 const configuredAppOrigin = process.env.APP_ORIGIN || process.env.RENDER_EXTERNAL_URL;
 const supabaseOrigin = process.env.SUPABASE_URL
@@ -555,7 +558,6 @@ const publicEnrollmentSchema = z.object({
   email: normalizedEmailSchema,
   phone: z.string().trim().min(6).max(40),
   consent: z.literal(true),
-  whatsappConsent: z.boolean().default(false),
   website: z.string().max(0).optional().default(""),
 });
 
@@ -2487,14 +2489,14 @@ app.post("/api/public/enrollments", enrollmentLimiter, async (request, response)
       input.phone,
       input.selectedModule,
       createdAt,
-      input.whatsappConsent ? createdAt : null,
+      null,
       createdAt,
       createdAt,
     );
     await recordAudit(null, "enrollment.pre_registered", "enrollment", id, {
       formationCode: formation.code,
       selectedModule: input.selectedModule,
-      whatsappConsent: input.whatsappConsent,
+      whatsappNotification: "automatic",
     });
     return {
       id,
@@ -2538,28 +2540,25 @@ app.post("/api/public/enrollments", enrollmentLimiter, async (request, response)
     });
   }
 
-  let whatsappNotificationStatus = "not_requested";
-  if (input.whatsappConsent) {
-    const notification = await sendEnrollmentNotification(enrollment);
-    whatsappNotificationStatus = notification.status;
-    try {
-      await db.transaction(async () => {
-        await db.prepare(`
-          UPDATE enrollments
-          SET whatsapp_notification_status = ?, whatsapp_notification_message_id = ?
-          WHERE id = ?
-        `).run(notification.status, notification.messageId || null, enrollment.id);
-        await recordAudit(null, "enrollment.whatsapp_notification", "enrollment", enrollment.id, {
-          status: notification.status,
-          errorCode: notification.errorCode || null,
-        });
-      })();
-    } catch (error) {
-      console.error("WhatsApp enrollment notification status could not be persisted", {
-        reference: enrollment.reference,
-        message: error instanceof Error ? error.message : "Unknown persistence error",
+  const notification = await sendEnrollmentNotification(enrollment);
+  const whatsappNotificationStatus = notification.status;
+  try {
+    await db.transaction(async () => {
+      await db.prepare(`
+        UPDATE enrollments
+        SET whatsapp_notification_status = ?, whatsapp_notification_message_id = ?
+        WHERE id = ?
+      `).run(notification.status, notification.messageId || null, enrollment.id);
+      await recordAudit(null, "enrollment.whatsapp_notification", "enrollment", enrollment.id, {
+        status: notification.status,
+        errorCode: notification.errorCode || null,
       });
-    }
+    })();
+  } catch (error) {
+    console.error("WhatsApp enrollment notification status could not be persisted", {
+      reference: enrollment.reference,
+      message: error instanceof Error ? error.message : "Unknown persistence error",
+    });
   }
 
   response.status(201).json({
@@ -2690,38 +2689,52 @@ function csvCell(value) {
 }
 
 app.get("/api/reports/executive.pdf", requireAuth, requireRoles("ministre", "vice_ministre"), async (_request, response) => {
-  const summary = await db.prepare(`
-    SELECT
-      (SELECT COUNT(*) FROM formations WHERE status != 'archived') AS formations,
-      (SELECT COUNT(*) FROM formations WHERE status = 'published') AS published_formations,
-      (SELECT COUNT(*) FROM enrollments) AS total_enrollments,
-      (SELECT COUNT(*) FROM enrollments WHERE status = 'pending') AS pending_enrollments,
-      (SELECT COUNT(*) FROM enrollments WHERE status = 'confirmed') AS confirmed_enrollments,
-      (SELECT COUNT(*) FROM enrollments WHERE status = 'cancelled') AS cancelled_enrollments
-  `).get();
-  const enrollmentTrend = await getEnrollmentTrend();
-  const popularModules = await db.prepare(`
-    SELECT selected_module AS module, COUNT(*) AS count
-    FROM enrollments
-    WHERE trim(selected_module) != ''
-    GROUP BY selected_module
-    ORDER BY count DESC, module COLLATE NOCASE
-    LIMIT 5
-  `).all();
-  const generatedAt = new Date();
-  const pdf = await createExecutiveReportPdf({
-    generatedAt: generatedAt.toISOString(),
-    summary: {
-      formations: summary.formations,
-      publishedFormations: summary.published_formations,
-      totalEnrollments: summary.total_enrollments,
-      pendingEnrollments: summary.pending_enrollments,
-      confirmedEnrollments: summary.confirmed_enrollments,
-      cancelledEnrollments: summary.cancelled_enrollments,
-    },
-    enrollmentTrend,
-    popularModules,
-  });
+  const now = Date.now();
+  if (!executiveReportCache || now - executiveReportCache.createdAt >= executiveReportCacheDurationMs) {
+    if (!executiveReportCachePromise) {
+      executiveReportCachePromise = (async () => {
+        const [summary, enrollmentTrend, popularModules] = await Promise.all([
+          db.prepare(`
+            SELECT
+              (SELECT COUNT(*) FROM formations WHERE status != 'archived') AS formations,
+              (SELECT COUNT(*) FROM formations WHERE status = 'published') AS published_formations,
+              (SELECT COUNT(*) FROM enrollments) AS total_enrollments,
+              (SELECT COUNT(*) FROM enrollments WHERE status = 'pending') AS pending_enrollments,
+              (SELECT COUNT(*) FROM enrollments WHERE status = 'confirmed') AS confirmed_enrollments,
+              (SELECT COUNT(*) FROM enrollments WHERE status = 'cancelled') AS cancelled_enrollments
+          `).get(),
+          getEnrollmentTrend(),
+          db.prepare(`
+            SELECT selected_module AS module, COUNT(*) AS count
+            FROM enrollments
+            WHERE trim(selected_module) != ''
+            GROUP BY selected_module
+            ORDER BY count DESC, selected_module COLLATE NOCASE
+            LIMIT 5
+          `).all(),
+        ]);
+        const generatedAt = new Date();
+        const pdf = await createExecutiveReportPdf({
+          generatedAt: generatedAt.toISOString(),
+          summary: {
+            formations: summary.formations,
+            publishedFormations: summary.published_formations,
+            totalEnrollments: summary.total_enrollments,
+            pendingEnrollments: summary.pending_enrollments,
+            confirmedEnrollments: summary.confirmed_enrollments,
+            cancelledEnrollments: summary.cancelled_enrollments,
+          },
+          enrollmentTrend,
+          popularModules,
+        });
+        executiveReportCache = { createdAt: Date.now(), generatedAt, pdf };
+      })().finally(() => {
+        executiveReportCachePromise = null;
+      });
+    }
+    await executiveReportCachePromise;
+  }
+  const { generatedAt, pdf } = executiveReportCache;
   const dateParts = Object.fromEntries(
     new Intl.DateTimeFormat("en-CA", {
       timeZone: "Africa/Kinshasa",

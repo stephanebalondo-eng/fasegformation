@@ -21,7 +21,7 @@ services:
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
       - key: DATABASE_POOL_SIZE
-        value: "10"
+        value: "20"
       - key: SESSION_HOURS
         value: "12"
       - key: WHATSAPP_ACCESS_TOKEN

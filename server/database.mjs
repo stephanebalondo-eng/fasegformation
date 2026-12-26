@@ -16,7 +16,7 @@ const supabaseCa = readFileSync(new URL("./certs/supabase-prod-ca-2021.crt", imp
 const pool = new Pool({
   connectionString,
   ssl: { ca: supabaseCa, rejectUnauthorized: true },
-  max: Number(process.env.DATABASE_POOL_SIZE || 10),
+  max: Number(process.env.DATABASE_POOL_SIZE || 20),
   connectionTimeoutMillis: 5_000,
   idleTimeoutMillis: 30_000,
   keepAlive: true,

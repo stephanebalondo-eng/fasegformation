@@ -59,7 +59,6 @@ type Participant = {
   email: string;
   phone: string;
   consent: boolean;
-  whatsappConsent: boolean;
   website: string;
 };
 
@@ -68,7 +67,6 @@ const initialParticipant: Participant = {
   email: "",
   phone: "",
   consent: false,
-  whatsappConsent: false,
   website: "",
 };
 
@@ -157,7 +155,6 @@ export default function PublicEnrollmentPage() {
           email: participant.email,
           phone: participant.phone,
           consent: participant.consent,
-          whatsappConsent: participant.whatsappConsent,
           website: participant.website,
         }),
       });
@@ -504,11 +501,6 @@ export default function PublicEnrollmentPage() {
                           <input type="checkbox" checked={participant.consent} onChange={(event) => updateParticipant("consent", event.target.checked)} required />
                           <span className="public-consent__box"><Check size={13} /></span>
                           <span>J’accepte que mes coordonnées soient utilisées pour traiter cette préinscription et me contacter au sujet de la formation FASEG.</span>
-                        </label>
-                        <label className="public-consent enrollment-consent enrollment-whatsapp-consent">
-                          <input type="checkbox" checked={participant.whatsappConsent} onChange={(event) => updateParticipant("whatsappConsent", event.target.checked)} />
-                          <span className="public-consent__box"><Check size={13} /></span>
-                          <span>Optionnel : j’autorise la transmission de mon nom, téléphone, e-mail, module et référence au compte WhatsApp Business FASEG (+243 821 371 765), via Meta/WhatsApp, afin de notifier l’équipe. La préinscription reste possible sans cette autorisation.</span>
                         </label>
                         {formError && <p className="public-form-error" role="alert">{formError}</p>}
                         <div className="enrollment-submit-row">
