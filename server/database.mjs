@@ -7,17 +7,23 @@ pg.types.setTypeParser(pg.types.builtins.INT8, (value) => {
   const number = Number(value);
   return Number.isSafeInteger(number) ? number : value;
 });
-const connectionString = process.env.DATABASE_URL;
-if (!connectionString) {
+const rawConnectionString = process.env.DATABASE_URL;
+if (!rawConnectionString) {
   throw new Error("DATABASE_URL must contain the Supabase PostgreSQL connection string.");
 }
+const databaseUrl = new URL(rawConnectionString);
+if (databaseUrl.hostname.includes("pooler.supabase.com") && databaseUrl.port === "5432") {
+  databaseUrl.port = "6543";
+  databaseUrl.searchParams.set("pgbouncer", "true");
+}
+const connectionString = databaseUrl.toString();
 const supabaseCa = readFileSync(new URL("./certs/supabase-prod-ca-2021.crt", import.meta.url), "utf8");
 
 const pool = new Pool({
   connectionString,
   ssl: { ca: supabaseCa, rejectUnauthorized: true },
   max: Number(process.env.DATABASE_POOL_SIZE || 20),
-  connectionTimeoutMillis: 5_000,
+  connectionTimeoutMillis: 15_000,
   idleTimeoutMillis: 30_000,
   keepAlive: true,
   keepAliveInitialDelayMillis: 10_000,
