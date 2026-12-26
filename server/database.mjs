@@ -101,7 +101,7 @@ export function bindParameters(sql, parameters) {
   return { query, values: parameters };
 }
 
-async function query(sql, parameters) {
+async function query(sql, parameters, attempt = 0) {
   const translated = translateSql(sql);
   const bound = bindParameters(translated, parameters);
   const client = transactionClient.getStore();
@@ -110,6 +110,12 @@ async function query(sql, parameters) {
   } catch (error) {
     if (error?.code === "23505") {
       error.code = "DATABASE_CONSTRAINT_UNIQUE";
+    }
+    const isPoolCapacityError = error?.code === "XX000"
+      && /max (?:client )?connections reached/i.test(error?.message || "");
+    if (isPoolCapacityError && attempt < 3) {
+      await new Promise((resolve) => setTimeout(resolve, 50 * (2 ** attempt)));
+      return query(sql, parameters, attempt + 1);
     }
     throw error;
   }
