@@ -32,6 +32,7 @@ export const ENROLLMENT_MANAGER_ROLES = [
   "secretaire",
   "charge_formation",
 ] as const;
+export const ENROLLMENT_DELETE_ROLES = ["ministre", "vice_ministre", "responsable_technique"] as const;
 export const TRAINING_MANAGER_ROLES = [
   "ministre",
   "vice_ministre",

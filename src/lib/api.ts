@@ -159,6 +159,14 @@ export async function downloadExecutiveReport() {
   );
 }
 
+export async function downloadEnrollmentRegisterPdf() {
+  await downloadFile(
+    "/api/reports/enrollments.pdf",
+    "registre-inscriptions-faseg.pdf",
+    "Le registre PDF des inscriptions n’a pas pu être préparé.",
+  );
+}
+
 export type NewsMedia = {
   kind: "image" | "video";
   url: string;

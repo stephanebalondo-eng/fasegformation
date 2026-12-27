@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { ErrorState, InlineNotice, PageHeader } from "../components/PortalUI";
 import { getApiErrorMessage } from "../hooks/useResource";
-import { downloadExecutiveReport, downloadReport } from "../lib/api";
+import { downloadEnrollmentRegisterPdf, downloadExecutiveReport, downloadReport } from "../lib/api";
 import { ACCESS_MANAGE_ROLES, FINANCE_ROLES, PEDAGOGICAL_ROLES, hasRole } from "../lib/roles";
 
 const reports = [
@@ -56,6 +56,20 @@ export default function ReportsPage() {
     }
   }
 
+  async function exportEnrollmentRegister() {
+    setBusy("enrollment-register");
+    setError(null);
+    setNotice(null);
+    try {
+      await downloadEnrollmentRegisterPdf();
+      setNotice("Le registre PDF est prêt, classé par formation et module.");
+    } catch (cause) {
+      setError(getApiErrorMessage(cause));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   return (
     <>
       <PageHeader eyebrow="Analyse & pilotage" title="Rapports" description="Générez une synthèse institutionnelle PDF ou exportez les registres au format CSV. Les données respectent votre rôle." />
@@ -75,6 +89,24 @@ export default function ReportsPage() {
             <span className="executive-report__badge">PRÊT À SIGNER</span>
             <button className="button button--primary" type="button" disabled={busy !== null} onClick={() => void exportExecutiveReport()}>
               <ArrowDownToLine size={15} /> {busy === "executive" ? "Génération…" : "Générer le PDF"}
+            </button>
+          </div>
+        </section>
+      )}
+      {canViewEnrollments && (
+        <section className="executive-report" aria-label="Registre PDF des inscriptions">
+          <div className="executive-report__identity">
+            <span className="executive-report__icon"><UsersRound size={21} /></span>
+            <div>
+              <span className="executive-report__eyebrow">ÉDITION INSTITUTIONNELLE · PDF</span>
+              <h2>Registre des inscriptions</h2>
+              <p>Tableau professionnel classé par formation et module, avec coordonnées, statut et date de demande.</p>
+            </div>
+          </div>
+          <div className="executive-report__action">
+            <span className="executive-report__badge">TABLEAU OFFICIEL</span>
+            <button className="button button--primary" type="button" disabled={busy !== null} onClick={() => void exportEnrollmentRegister()}>
+              <ArrowDownToLine size={15} /> {busy === "enrollment-register" ? "Préparation…" : "Télécharger le registre PDF"}
             </button>
           </div>
         </section>

@@ -9,7 +9,11 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { db } from "./database.mjs";
-import { createEnrollmentConfirmationPdf, createExecutiveReportPdf } from "./executive-report.mjs";
+import {
+  createEnrollmentConfirmationPdf,
+  createEnrollmentRegisterPdf,
+  createExecutiveReportPdf,
+} from "./executive-report.mjs";
 import {
   detectProfileAvatarMimeType,
   MAX_PROFILE_AVATAR_BYTES,
@@ -969,6 +973,7 @@ const enrollmentManagers = requireRoles(
   "secretaire",
   "charge_formation",
 );
+const enrollmentDeleteManagers = requireRoles("ministre", "vice_ministre", "responsable_technique");
 const trainingManagers = requireRoles(
   "ministre",
   "vice_ministre",
@@ -2777,6 +2782,28 @@ app.patch("/api/enrollments/:id", requireAuth, enrollmentManagers, async (reques
   response.json({ message: "Statut de l’inscription mis à jour." });
 });
 
+app.delete("/api/enrollments/:id", requireAuth, enrollmentDeleteManagers, async (request, response) => {
+  const deleteEnrollment = db.transaction(async () => {
+    const current = await db.prepare(`
+      SELECT id, status FROM enrollments WHERE id = ?
+    `).get(request.params.id);
+    if (!current) throw new HttpError(404, "Inscription introuvable.", "ENROLLMENT_NOT_FOUND");
+    if (!["pending", "cancelled"].includes(current.status)) {
+      throw new HttpError(409, "Seule une demande en attente ou annulée peut être supprimée.", "ENROLLMENT_NOT_DELETABLE");
+    }
+    const payment = await db.prepare(`
+      SELECT id FROM payments WHERE enrollment_id = ? LIMIT 1
+    `).get(request.params.id);
+    if (payment) {
+      throw new HttpError(409, "Cette demande possède un paiement enregistré et ne peut pas être supprimée.", "ENROLLMENT_HAS_PAYMENT");
+    }
+    await db.prepare("DELETE FROM enrollments WHERE id = ?").run(request.params.id);
+    await recordAudit(request.user.id, "enrollment.deleted", "enrollment", request.params.id);
+  });
+  await deleteEnrollment();
+  response.status(204).end();
+});
+
 app.get("/api/finance/payments", requireAuth, financeRoles, async (_request, response) => {
   const payments = await db.prepare(`
     SELECT p.*, e.participant_name, e.participant_email, f.title AS formation_title
@@ -2885,6 +2912,34 @@ app.get("/api/reports/executive.pdf", requireAuth, requireRoles("ministre", "vic
   response
     .set("Content-Type", "application/pdf")
     .set("Content-Disposition", `attachment; filename="${filename}"`)
+    .set("Cache-Control", "no-store")
+    .send(pdf);
+});
+
+app.get("/api/reports/enrollments.pdf", requireAuth, pedagogicalRoles, async (_request, response) => {
+  const enrollments = await db.prepare(`
+    SELECT e.participant_name, e.participant_email, e.participant_phone, e.selected_module,
+      e.status, e.created_at, f.code AS formation_code, f.title AS formation_title
+    FROM enrollments e
+    JOIN formations f ON f.id = e.formation_id
+    ORDER BY f.title COLLATE NOCASE, e.selected_module COLLATE NOCASE, e.participant_name COLLATE NOCASE
+  `).all();
+  const generatedAt = new Date();
+  const pdf = await createEnrollmentRegisterPdf({
+    generatedAt: generatedAt.toISOString(),
+    enrollments,
+  });
+  const dateParts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Kinshasa",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(generatedAt).map(({ type, value }) => [type, value]),
+  );
+  response
+    .set("Content-Type", "application/pdf")
+    .set("Content-Disposition", `attachment; filename="registre-inscriptions-faseg-${dateParts.year}${dateParts.month}${dateParts.day}.pdf"`)
     .set("Cache-Control", "no-store")
     .send(pdf);
 });

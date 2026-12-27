@@ -37,6 +37,25 @@ Après l’envoi, le participant reçoit un accusé de réception PDF personnali
 
 Pour activer l’alerte automatique au compte `+243 821 371 765`, configurez WhatsApp Business Cloud API dans Meta et ajoutez dans l’environnement du serveur :
 
+### Où trouver les quatre valeurs Meta
+
+- `WHATSAPP_ACCESS_TOKEN` : dans **Meta for Developers → My Apps → votre application → WhatsApp → API Setup**, utilisez le jeton temporaire pour un test. Pour une utilisation permanente, créez un **System User** dans **Meta Business Settings → Users → System Users**, attribuez les permissions WhatsApp nécessaires, puis générez un jeton permanent.
+- `WHATSAPP_PHONE_NUMBER_ID` : dans **Meta for Developers → My Apps → WhatsApp → API Setup**, sélectionnez le numéro connecté et copiez la valeur **Phone number ID**. Ce n’est pas le numéro téléphone affiché.
+- `WHATSAPP_TEMPLATE_NAME` : dans **WhatsApp Manager → Message templates**, ouvrez le modèle approuvé et copiez son nom exact, sans espaces ni majuscules différentes.
+- `WHATSAPP_GRAPH_API_VERSION` : dans **Meta for Developers → WhatsApp → API Setup**, utilisez la version Graph affichée dans l’exemple d’appel, au format `vNN.0`, par exemple `v22.0`.
+
+Le modèle approuvé doit contenir six paramètres de corps dans cet ordre : référence, nom, formation, module, adresse e-mail et téléphone. Exemple de contenu :
+
+```text
+Nouvelle préinscription FASEG
+Référence : {{1}}
+Nom : {{2}}
+Formation : {{3}}
+Module : {{4}}
+E-mail : {{5}}
+Téléphone : {{6}}
+```
+
 | Variable | Rôle |
 | --- | --- |
 | `WHATSAPP_ACCESS_TOKEN` | Jeton d’accès Cloud API ; gardez-le secret et configurez-le uniquement dans l’environnement Vercel. |

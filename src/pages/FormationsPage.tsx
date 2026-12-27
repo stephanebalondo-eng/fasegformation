@@ -4,7 +4,7 @@ import { useAuth } from "../auth/AuthContext";
 import { ErrorState, InlineNotice, LoadingState, PageHeader, StatusBadge, TableFrame } from "../components/PortalUI";
 import { getApiErrorMessage, useResource } from "../hooks/useResource";
 import { api } from "../lib/api";
-import { ENROLLMENT_MANAGER_ROLES, TRAINING_MANAGER_ROLES, hasRole } from "../lib/roles";
+import { ENROLLMENT_DELETE_ROLES, ENROLLMENT_MANAGER_ROLES, TRAINING_MANAGER_ROLES, hasRole } from "../lib/roles";
 
 type Training = {
   id: string;
@@ -46,9 +46,11 @@ export default function FormationsPage() {
   const [tab, setTab] = useState<"formations" | "enrollments">("formations");
   const [createOpen, setCreateOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [deletingEnrollmentId, setDeletingEnrollmentId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ kind: "success" | "error"; message: string } | null>(null);
   const canManageTrainings = hasRole(user?.role, TRAINING_MANAGER_ROLES);
   const canManageEnrollments = hasRole(user?.role, ENROLLMENT_MANAGER_ROLES);
+  const canDeleteEnrollments = hasRole(user?.role, ENROLLMENT_DELETE_ROLES);
   const trainings = useResource<{ formations: Training[] }>("/api/formations");
   const enrollments = useResource<{ enrollments: Enrollment[] }>("/api/enrollments");
 
@@ -109,6 +111,22 @@ export default function FormationsPage() {
     }
   }
 
+  async function deleteEnrollment(enrollment: Enrollment) {
+    if (!window.confirm(`Supprimer définitivement la demande de « ${enrollment.participant_name} » ?`)) return;
+    setDeletingEnrollmentId(enrollment.id);
+    setNotice(null);
+    try {
+      await api(`/api/enrollments/${enrollment.id}`, { method: "DELETE" });
+      setNotice({ kind: "success", message: "La demande d’inscription a été supprimée." });
+      enrollments.refresh();
+      trainings.refresh();
+    } catch (error) {
+      setNotice({ kind: "error", message: getApiErrorMessage(error) });
+    } finally {
+      setDeletingEnrollmentId(null);
+    }
+  }
+
   return (
     <>
       <PageHeader
@@ -156,7 +174,7 @@ export default function FormationsPage() {
             {enrollments.error && <ErrorState message={enrollments.error} onRetry={enrollments.refresh} />}
             {enrollments.loading && !enrollments.data ? <LoadingState label="Chargement des inscriptions…" /> : (
               <TableFrame minWidth={920}>
-                <thead><tr><th>Participant</th><th>Formation</th><th>Module souhaité</th><th>Contact</th><th>Reçue le</th><th>Statut</th>{canManageEnrollments && <th>Actualiser</th>}</tr></thead>
+                <thead><tr><th>Participant</th><th>Formation</th><th>Module souhaité</th><th>Contact</th><th>Reçue le</th><th>Statut</th>{canManageEnrollments && <th>Actions</th>}</tr></thead>
                 <tbody>{enrollments.data?.enrollments.map((enrollment) => (
                   <tr key={enrollment.id}>
                     <td><strong className="table-primary">{enrollment.participant_name}</strong></td>
@@ -165,10 +183,14 @@ export default function FormationsPage() {
                     <td>{enrollment.participant_email}<small className="table-subline">{enrollment.participant_phone || "—"}</small></td>
                     <td className="table-muted">{formatDate(enrollment.created_at.slice(0, 10))}</td>
                     <td><StatusBadge status={enrollment.status} /></td>
-                    {canManageEnrollments && <td><label className="visually-hidden" htmlFor={`enroll-${enrollment.id}`}>Statut pour {enrollment.participant_name}</label>
-                      <select id={`enroll-${enrollment.id}`} className="table-select" value={enrollment.status} onChange={(event) => void updateEnrollment(enrollment, event.target.value)}>
-                        <option value="pending">En attente</option><option value="confirmed">Confirmée</option><option value="cancelled">Annulée</option>
-                      </select>
+                    {canManageEnrollments && <td>
+                      <div className="table-actions">
+                        <label className="visually-hidden" htmlFor={`enroll-${enrollment.id}`}>Statut pour {enrollment.participant_name}</label>
+                        <select id={`enroll-${enrollment.id}`} className="table-select" value={enrollment.status} onChange={(event) => void updateEnrollment(enrollment, event.target.value)}>
+                          <option value="pending">En attente</option><option value="confirmed">Confirmée</option><option value="cancelled">Annulée</option>
+                        </select>
+                        {canDeleteEnrollments && <button className="icon-action icon-action--disable" type="button" disabled={deletingEnrollmentId === enrollment.id} onClick={() => void deleteEnrollment(enrollment)} title="Supprimer la demande" aria-label={`Supprimer la demande de ${enrollment.participant_name}`}><Trash2 size={15} /></button>}
+                      </div>
                     </td>}
                   </tr>
                 ))}</tbody>
