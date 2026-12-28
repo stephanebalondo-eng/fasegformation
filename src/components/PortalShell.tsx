@@ -27,6 +27,7 @@ import { useAuth } from "../auth/AuthContext";
 import { getApiErrorMessage } from "../hooks/useResource";
 import { ACCESS_READ_ROLES, BOKOLA_READ_ROLES, CALL_READ_ROLES, COMMUNITY_READ_ROLES, DOCUMENT_READ_ROLES, FINANCE_ROLES, NEWS_READ_ROLES, PARTNER_READ_ROLES, PEDAGOGICAL_ROLES, SERVICE_READ_ROLES, SETTINGS_ROLES, hasRole, roleLabel } from "../lib/roles";
 import { InlineNotice } from "./PortalUI";
+import AppCredits from "./AppCredits";
 import UserAvatar from "./UserAvatar";
 
 type NavigationItem = {
@@ -282,6 +283,7 @@ export default function PortalShell() {
             <span>{sidebarOpen ? "Fermer" : "Menu"}</span>
           </button>
         </nav>
+        <AppCredits />
       </div>
     </div>
   );

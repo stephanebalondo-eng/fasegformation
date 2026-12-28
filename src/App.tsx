@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { Outlet, Route, Routes } from "react-router-dom";
+import AppCredits from "./components/AppCredits";
 import { GuestLayout, ProtectedLayout, RequireRole } from "./auth/AuthContext";
 import PortalShell from "./components/PortalShell";
 import PwaInstallPrompt from "./components/PwaInstallPrompt";
@@ -53,6 +54,7 @@ function PublicSiteLayout() {
   return (
     <>
       <Outlet />
+      <AppCredits />
       <PublicMobileNavigation />
     </>
   );

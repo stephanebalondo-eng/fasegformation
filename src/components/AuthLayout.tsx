@@ -2,6 +2,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ArrowDownRight, LockKeyhole, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import AppCredits from "./AppCredits";
 
 type Props = { eyebrow: string; title: string; description: string; children: ReactNode };
 
@@ -108,7 +109,7 @@ export default function AuthLayout({ eyebrow, title, description, children }: Pr
         </motion.section>
         <footer className="form-panel__footer">
           <span><LockKeyhole size={13} /> Vos données sont traitées de manière confidentielle.</span>
-          <span>© {new Date().getFullYear()} FASEG ENTREPRENEURIAT</span>
+          <AppCredits />
         </footer>
       </section>
     </main>
